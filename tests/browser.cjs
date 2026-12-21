@@ -41,7 +41,7 @@ async function design(){
  const shots=engine==='chromium'&&mode==='file'
  if(shots)await capture('Start')
  await act('switch');await page.waitForTimeout(140);await has('#demo','Beispiel')
- console.log(engine,mode,await page.evaluate(()=>[storageMode,rev,typeof window.toolManager,document.querySelector('.metric').textContent]))
+ console.log(engine,mode,await page.evaluate(()=>[storageMode,rev,mcpAvailable(),document.querySelector('.metric').textContent]))
  for(const [w,h] of [[1250,840],[320,650],[390,844],[690,320]]){
    await size(w,h);await page.evaluate(()=>window.scrollTo(0,0));await page.mouse.move(1,1)
    if(shots||mode==='http'&&engine==='webkit')await capture(engine+'-'+w)
@@ -363,6 +363,8 @@ async function more(){
   await touch.addInitScript(()=>{
    Object.defineProperty(globalThis,'indexedDB',{get(){throw Error('kein Speicher')}})
    Object.defineProperty(navigator,'geolocation',{value:null})
+   // Only the fallback test uses a mock. tests/webmcp.cjs exercises the native API.
+   Object.defineProperty(document,'modelContext',{value:undefined})
    Object.defineProperty(window,'toolManager',{value:{registerTool:async(t,{signal})=>{window.tool=t;signal.addEventListener('abort',()=>{window.tool=null})}}})
   })
   page=await open(touch)
@@ -370,7 +372,7 @@ async function more(){
   await elem(css('switch')).tap();await page.waitForFunction(()=>data.cars.length===2);await elem(css('gps')).tap();await has('form','nicht verfügbar');await close()
   await act('settings');await page.locator('summary').last().click();await act('agent');await page.waitForTimeout(100)
   assert.equal(await page.evaluate(async()=>(await window.tool.execute({meter:1000,milliEuroJeKm:305})).cent),31)
-  await page.locator('summary').last().click();await act('agent');assert.equal(await page.evaluate(()=>window.tool),null)
+  await act('agent');assert.equal(await page.evaluate(()=>window.tool),null)
   await close();await touch.close();page=original
  }
  console.log('Löschen, Tastatur, Zeitraum, Routen-Reimport und Grenzfälle OK')

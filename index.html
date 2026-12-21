@@ -814,16 +814,49 @@ function incoming(){
 
 
 let mcp=null
-const mcpAvailable=()=>typeof window.toolManager?.registerTool==='function'&&typeof AbortController==='function'
+const hasModelContext=()=>typeof document.modelContext?.registerTool==='function'
+const mcpAvailable=()=>typeof AbortController==='function'&&(hasModelContext()||typeof window.toolManager?.registerTool==='function')
+function showAgentState(){
+ const button=form.querySelector('[data-do=agent]')
+ if(!button)return
+ button.textContent=mcp?.pending?'Freigabe abbrechen':mcp?'Rechner deaktivieren':'Rechner freigeben'
+ $('#agentStatus').textContent=mcp?.pending?'Wird freigegeben …':mcp?'Rechner in diesem Tab freigegeben.':'Rechner ist aus.'
+}
+function revokeAgent(){
+ mcp?.controller.abort()
+ mcp=null
+ showAgentState()
+}
+window.addEventListener('pagehide',revokeAgent)
 async function toggleAgent(){
- if(mcp){mcp.abort();mcp=null;settings();return}
+ if(mcp)return revokeAgent()
  ensure(mcpAvailable(),'WebMCP ist hier nicht verfügbar.')
- const controller=new AbortController()
- const schema={type:'object',additionalProperties:false,properties:{meter:{type:'integer',minimum:0,maximum:999999999},milliEuroJeKm:{type:'integer',minimum:0,maximum:999999}},required:['meter','milliEuroJeKm']}
- await window.toolManager.registerTool({name:'fahrtspur_rechner',naturalLanguageProperties:{description:'Berechnet Erstattung in Cent aus übergebenen Metern und Tausendstel Euro je Kilometer. Kein Datenzugriff.',inputSchema:schema,outputSchema:{type:'object',properties:{cent:{type:'integer'}},required:['cent']}},execute:async({meter,milliEuroJeKm})=>{
-   ensure(!controller.signal.aborted&&integer(meter,999999999)&&integer(milliEuroJeKm,999999));return {cent:cost(meter,milliEuroJeKm)}
- }},{signal:controller.signal})
- mcp=controller;settings()
+ const controller=new AbortController(),{signal}=controller
+ const name='fahrtspur_rechner'
+ const description='Berechnet die Erstattung in Cent aus Metern und Tausendstel Euro pro Kilometer. Kein Zugriff auf Fahrten.'
+ const inputSchema={type:'object',additionalProperties:false,properties:{meter:{type:'integer',minimum:0,maximum:999999999},milliEuroJeKm:{type:'integer',minimum:0,maximum:999999}},required:['meter','milliEuroJeKm']}
+ const outputSchema={type:'object',additionalProperties:false,properties:{cent:{type:'integer'}},required:['cent']}
+ const execute=async input=>{
+  ensure(!signal.aborted,'Freigabe widerrufen.')
+  ensure(input&&Object.keys(input).length===2&&integer(input.meter,999999999)&&integer(input.milliEuroJeKm,999999),'Meter und Satz als nichtnegative ganze Zahlen angeben.')
+  return {cent:cost(input.meter,input.milliEuroJeKm)}
+ }
+ mcp={controller,pending:true}
+ showAgentState()
+ try{
+  if(hasModelContext()){
+   await document.modelContext.registerTool({name,description,inputSchema,outputSchema,annotations:{readOnlyHint:true},execute},{signal})
+  }else{
+   await window.toolManager.registerTool({name,naturalLanguageProperties:{description,inputSchema,outputSchema},execute},{signal})
+  }
+  if(signal.aborted)return
+  mcp.pending=false
+  showAgentState()
+ }catch{
+  if(signal.aborted)return
+  revokeAgent()
+  throw Error('Der Browser konnte den Rechner nicht freigeben. Die Berechnung unter Berichte bleibt verfügbar.')
+ }
 }
 function settings(){
  sheet('Einstellungen und Hilfe',`<div class="spread"><b>${profile==='probe'?'Beispielbereich':'Eigene Daten'}</b>${btn('switch',profile==='probe'?'Eigene Daten öffnen':'Beispiele öffnen')}</div>
@@ -836,8 +869,9 @@ function settings(){
  ${btn('wipe',profile==='probe'?'Beispiele zurücksetzen':'Eigene Daten löschen','','danger')}</section>
  <details><summary>Bedienung und Grenzen</summary><div class="stack"><p>Bei der ersten Fahrt Fahrzeug und Person anlegen. Unter Fuhrpark lassen sich weitere anlegen und Vorschläge pflegen. Regelmäßige Strecken erscheinen als Vorlagen. Über den Monatsnamen zu einem Datum springen.</p><p>Vor der Abfahrt GPS starten, Standort erlauben und den Tab sichtbar halten. Orange markiert den letzten Punkt. Lücken zählen nicht zur Distanz. Nach einem Abbruch bleiben bereits gesicherte Strecken zur Prüfung offen.</p><p>Geschäftsfahrten werden mit deinem aktuellen Satz abgerechnet. Privat und Arbeitsweg erscheinen in Berichten nur als Summen. Der Verlauf und lokale Sicherungen können gelöschte Angaben weiter enthalten. Über „Eigene Daten löschen“ das ganze Buch einschließlich dieser Kopien entfernen.</p></div></details>
  <details><summary>Browsercheck und WebMCP</summary><div class="stack"><p>Standort-API ${gpsAvailable()?'vorhanden, Freigabe erforderlich':'nicht verfügbar, manuelle Eingabe nutzen'}. Speicher ${storageMode}. Tab-Abgleich per Versionsprüfung${storageMode==='localStorage'&&!navigator.locks?' ohne atomare Sperre. Nur einen Tab verwenden':''}. Downloads benötigen Dateizugriff des Browsers. Für PDF den Druckdialog verwenden.</p>
- <p>Optionaler WebMCP-Rechner für übergebene Meter und Sätze. Kein Lesezugriff auf Fahrten. Freigabe gilt bis zum Widerruf oder Neuladen.</p>${mcpAvailable()?btn('agent',mcp?'Rechner deaktivieren':'Rechner freigeben'):'<small>ToolManager fehlt. Erstattung direkt unter Berichte berechnen.</small>'}</div></details>
- <small>Fahrtspur 1.0 · Lokales Fahrtenbuch</small>`)
+ <p>Der WebMCP-Rechner verarbeitet nur die übergebenen Meter und den Satz in Tausendstel Euro pro Kilometer. Er gibt Cent zurück und kann keine Fahrten lesen. Die Freigabe endet beim Widerruf oder Neuladen.</p>${mcp||mcpAvailable()?'<b id="agentStatus" role="status"></b>'+btn('agent','Rechner freigeben'):'<small>WebMCP ist hier nicht verfügbar. Erstattung direkt unter Berichte berechnen.</small>'}</div></details>
+ <small>Fahrtspur 1.0.1 · Lokales Fahrtenbuch</small>`)
+ showAgentState()
  form.elements.theme.onchange=e=>{document.documentElement.dataset.theme=e.target.value;safeSet('theme',e.target.value)}
 }
 function openHistory(){
@@ -890,7 +924,6 @@ async function action(key){
   case 'nav':tab=id;render();window.scrollTo(0,0);break
   case 'settings':settings();break
   case 'switch':return switchBook()
-  case 'agent':return toggleAgent()
   case 'month':{
    const d=new Date(month+'-01T12:00');d.setMonth(d.getMonth()+Number(id))
    if(d.getFullYear()>=1000&&d.getFullYear()<=9999)month=localTime(+d).slice(0,7)
@@ -938,6 +971,10 @@ async function action(key){
 }
 document.addEventListener('click',e=>{
  const target=e.target.closest('button[data-do]')
+ if(target?.dataset.do==='agent'){
+  if(dialog.open&&e.isTrusted)toggleAgent().catch(problem)
+  return
+ }
  if(target)action(target.dataset.do).catch(problem)
 })
 document.documentElement.dataset.theme=safeRead('theme')||'system'

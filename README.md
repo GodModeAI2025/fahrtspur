@@ -1,4 +1,4 @@
-# Fahrtspur 1.0
+# Fahrtspur 1.0.1
 
 **Fahrtenbuch und Kilometerberichte für den Browser** · Stand 21. Dezember 2026
 
@@ -33,7 +33,9 @@ Der Dateiaustausch sendet nichts selbstständig. Die Kennung schützt vor Verwec
 
 ## Datenschutz und Speicher
 
-Die Skizze entsteht aus GPS-Punkten im Browser. Fahrtspur fragt keine Kartenserver oder Geocoder ab. Die Standortermittlung des Betriebssystems kann eigene Dienste einsetzen. Nur der bewusste Klick auf das GitHub-Symbol öffnet die vorgesehene private Projektadresse in einem neuen Tab. Der optionale WebMCP-Rechner ist bei vorhandenem ToolManager separat freizugeben. Er verarbeitet nur die übergebenen Zahlen und gibt Cent zurück. Er hat keinen Zugriff auf die Buchdaten. Freigabe widerrufen oder Seite neu laden.
+Die Skizze entsteht aus GPS-Punkten im Browser. Fahrtspur fragt keine Kartenserver oder Geocoder ab. Die Standortermittlung des Betriebssystems kann eigene Dienste einsetzen. Nur der bewusste Klick auf das GitHub-Symbol öffnet die vorgesehene private Projektadresse in einem neuen Tab.
+
+**Optionaler WebMCP-Rechner** · Unter **Einstellungen und Hilfe → Browsercheck und WebMCP → Rechner freigeben** lässt sich `fahrtspur_rechner` für den aktuellen Tab einschalten. Das Werkzeug rechnet ausschließlich mit den übergebenen Zahlen. Es liest weder das Fahrtenbuch noch den eingestellten Kilometersatz. Für `{"meter":1000,"milliEuroJeKm":305}` gibt es `{"cent":31}` zurück. Das entspricht einem Kilometer zu 0,305 €/km. Über **Rechner deaktivieren** oder durch Neuladen endet die Freigabe. Ohne WebMCP bleibt die Berechnung unter **Berichte** verfügbar.
 
 **CSV, Druck und Teamdatei** zeigen Privat- und Arbeitswegkilometer ausschließlich als Summen. Einzelzeilen enthalten Geschäftsdatum, Person, Fahrzeug, Orte, Zweck und Distanz. Keine Tachostände, GPS-Punkte, Änderungsgründe oder privaten Einzelzeilen. Auswahl und Summen können trotzdem Rückschlüsse erlauben. Keine vertraulichen Angaben in geschäftliche Freitexte schreiben.
 
@@ -58,7 +60,7 @@ Eigenständige Implementierung. Eigene SVG-Illustration, App-Zeichen und Linieni
 - [Wispr Flow, Eintrag 6](https://wisprflow.ai/notetaker/best-productivity-apps-for-entrepreneurs) als Funktionsreferenz für automatische Erfassung, Zuordnung, Einteilung, Berichte und Teamabläufe.
 - [W3C Geolocation](https://www.w3.org/TR/geolocation/) für Freigabe, watchPosition, clearWatch und Sichtbarkeit.
 - [Topografix GPX 1.1](https://www.topografix.com/GPX/1/1/) für Trackpunkte und Segmentgrenzen.
-- [WebMCP-Entwurf](https://webmachinelearning.github.io/webmcp/) für den optionalen ToolManager. Experimentelle Schnittstelle.
+- [Chrome WebMCP Imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api) für `document.modelContext.registerTool` und den Widerruf per AbortSignal. Falls diese Schnittstelle fehlt, unterstützt Fahrtspur auch den [ToolManager aus dem WebMCP-Entwurf](https://webmachinelearning.github.io/webmcp/).
 - [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) als gestalterische Orientierung für Bedienziele, Kontrast, Systemdarstellung und datensparsame Freigaben.
 
 Die lokale Testumgebung verwendet [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE) unter Apache-2.0 und das separat installierte Werkzeug pdftotext aus Poppler. Beide sind ausschließlich Prüfwerkzeuge und kein Bestandteil der HTML-Ausgabe. Siehe [Prüfprotokoll](PRUEFUNG.md).
