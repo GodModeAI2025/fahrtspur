@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>Fahrtspur · Fahrtenbuch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23036961' rx='13'/%3E%3Cpath d='M9 34H22Q28 34 24 24T30 14H40' fill='none' stroke='white' stroke-width='5'/%3E%3Ccircle cx='36' cy='14' r='6' fill='%23ffac55'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--bg:#f4f6f5;--paper:#fff;--ink:#172e32;--muted:#52666b;--line:#dce4e2;--accent:#006d61;--soft:#ddf3ec;--wash:#edf1f0;--warn:#923709;--bad:#b32a29;--focus:#2d6adc;--blue:#255794;--gold:#805309;--ring:0 2px 6px #18342d06;--radius:20px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=hell]){color-scheme:dark;--bg:#0e191d;--paper:#17272c;--ink:#edf5f2;--muted:#adc2c3;--line:#33494d;--accent:#72e0cb;--soft:#173f3c;--wash:#21353b;--warn:#ffba87;--bad:#ffa59a;--blue:#a6cfff;--gold:#f3bf77;--focus:#ffd679}}
+:root[data-theme=dunkel]{color-scheme:dark;--bg:#0e191d;--paper:#17272c;--ink:#edf5f2;--muted:#adc2c3;--line:#33494d;--accent:#72e0cb;--soft:#173f3c;--wash:#21353b;--warn:#ffba87;--bad:#ffa59a;--blue:#a6cfff;--gold:#f3bf77;--focus:#ffd679}
+@media(prefers-contrast:more){:root{--muted:var(--ink)!important;--line:var(--ink)!important}button,select{outline:1px solid}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,strong,b{line-height:1.2}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-.04em}
+h2{font-size:22px;letter-spacing:-.025em}
+h3{font-size:17px}
+p{color:var(--muted)}
+small,.small{font-size:14px;color:var(--muted);display:block}
+button,select,input,.button{font:inherit;color:inherit;min-height:44px;border:1px solid transparent;border-radius:12px;background:var(--wash);padding:10px 13px;max-width:100%}
+input,select{display:block;width:100%;border-color:var(--line);background:var(--bg);margin-top:5px;font-weight:450}
+input[type=checkbox]{width:21px;height:21px;min-height:21px;accent-color:var(--accent);margin:0;flex-shrink:0}
+label{display:block;font-weight:600;font-size:15px}
+label.check{display:flex;gap:10px;align-items:center;min-height:44px}
+label input,label select{font-size:16px}
+button,.button,summary,select{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;line-height:1.3;transition:background .16s,transform .15s}
+button:active{transform:scale(.977)}
+button:disabled{opacity:.55;cursor:default}
+@media(hover:hover){button:hover:enabled,.button:hover{filter:brightness(.94)}.trip:hover{background:var(--wash)}}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.primary{background:var(--accent);color:var(--paper)}
+.text{color:var(--accent);background:none}
+.danger{color:var(--bad);background:none}
+.stop{background:#b82e28;color:white}
+.symbol{width:44px;padding:0;flex-shrink:0;background:transparent}
+svg.i{width:21px;height:21px;flex-shrink:0;vertical-align:middle}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.frame{width:min(1060px,92%);margin:auto}
+header .frame,nav,.row,.spread,.brand{display:flex;align-items:center;gap:12px}
+header .frame,.spread{justify-content:space-between}
+header .frame{min-height:78px}
+.brand{font-size:23px;font-weight:740;letter-spacing:-.04em;gap:9px}
+.brand svg{width:39px}
+nav{gap:4px}
+nav button{background:none;color:var(--muted)}
+nav button[aria-current],.selected{background:var(--soft);color:var(--accent)}
+.wrap,.spread{flex-wrap:wrap}
+.end{justify-content:flex-end}
+.grow{flex:1}
+.stack{display:grid;gap:16px;align-content:start}
+.grid,.grid3{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+main{padding:34px 0 50px;display:grid;gap:23px}
+.panel,.box{background:var(--paper);border-radius:var(--radius);border:1px solid var(--line);padding:22px;box-shadow:var(--ring)}
+.box{padding:0}
+.inset,.note{background:var(--wash);border-radius:14px;padding:14px}
+.note{background:var(--soft);color:var(--accent)}
+.error,.warning{font-weight:550;color:var(--warn)}
+.error:not(:empty){padding:12px 0}
+#demo:not(:empty){padding:7px 4%;text-align:center;background:#ffdb97;color:#462703;font-weight:600}
+#demo button{background:transparent;text-decoration:underline}
+#toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:13px 20px;border-radius:14px;box-shadow:0 5px 30px #0002;z-index:6;width:max-content;max-width:94%;pointer-events:none}
+#toast:empty{display:none}
+.month{background:var(--paper);border:1px solid var(--line);border-radius:14px;gap:0}
+.month button:nth-child(2){min-width:152px;background:none;padding:6px}
+.hero{background:#103f41;color:#fff;position:relative;isolation:isolate;border-radius:25px;overflow:hidden;padding:32px 36px}
+.hero .art{mask-image:linear-gradient(90deg,transparent,#000 12%);position:absolute;height:100%;width:62%;right:0;top:0;z-index:-1}
+.kicker{font-size:13px;font-weight:660;letter-spacing:.09em;text-transform:uppercase}
+.hero .kicker{color:#c6e8df}
+.metric{font-size:clamp(38px,5.1vw,61px);letter-spacing:-.05em;line-height:1.15;font-weight:680;margin:5px 0 17px}
+.metric span{font-size:.54em;letter-spacing:-.02em}
+.hero .row{gap:27px}
+.hero b{font-size:20px;font-weight:600;display:block;margin:4px 0}
+.hero small{color:#d8efe8;font-size:14px}
+.rail{display:flex;gap:10px;flex-wrap:wrap}
+.rail button{min-height:52px;padding:12px 19px;font-size:16px;border-radius:15px}
+.rail button:not(.primary){background:var(--paper);border-color:var(--line)}
+.listtitle{padding:20px 22px 10px}
+.trip{width:100%;background:none;display:flex;gap:16px;justify-content:initial;text-align:left;border-radius:0;padding:17px 22px;font-size:16px;border:none;border-top:1px solid var(--line)}
+.trip:last-child{border-radius:0 0 var(--radius) var(--radius)}
+.trip small{font-weight:450;margin-top:5px}
+.trip .amt{text-align:right;max-width:34%}
+.badge{border-radius:13px;background:var(--soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0}
+.cat1{background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:var(--blue)}
+.cat2{background:color-mix(in srgb,var(--gold) 12%,var(--paper));color:var(--gold)}
+.empty{padding:22px 24px 30px;text-align:center;display:grid;justify-items:center;gap:10px}
+.empty p{max-width:46ch}
+.subtle{color:var(--muted)}
+.tight{gap:6px}
+.chip{display:inline-block;background:var(--wash);color:var(--muted);font-size:13px;font-weight:600;border-radius:9px;padding:5px 9px}
+dialog{background:var(--paper);color:var(--ink);padding:0;width:min(560px,96%);max-width:100%;max-height:94dvh;border:0;border-radius:23px;box-shadow:0 22px 100px #0004;overscroll-behavior:contain}
+dialog::backdrop{background:#051f2578;backdrop-filter:blur(4px)}
+body:has(dialog[open]){overflow:hidden}
+dialog form{padding:0 22px 16px}
+.dialogtop{position:sticky;top:0;background:var(--paper);padding:14px 0 9px;margin-bottom:8px;z-index:2;flex-wrap:nowrap}
+.actions{position:sticky;bottom:0;background:var(--paper);padding:12px 0 2px;margin-top:10px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.actions button{flex:auto}
+@media(max-height:500px){.actions,.dialogtop{position:static}}
+summary{font-weight:620;padding:12px 0;min-height:44px}
+.rule{border-top:1px solid var(--line);padding-top:15px}
+.summary{font-size:25px;display:block;letter-spacing:-.03em}
+.trace{display:block;width:100%;max-height:220px;background:var(--wash);border-radius:14px;color:var(--accent)}
+.live{background:#9e2622;color:white;border-radius:18px;padding:18px;position:sticky;top:6px;z-index:3}
+.live button{background:white;color:#8f221f}
+.live.paused{background:#78490e}
+.beacon{background:#fff;border-radius:50%;height:12px;width:12px;animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #ffffff42}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#print{display:none}
+@media(max-width:850px){
+header .frame{min-height:64px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--paper);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);border-top:1px solid var(--line);z-index:5;justify-content:space-around;gap:2px}
+nav button{flex:1;flex-direction:column;gap:3px;font-size:12px;padding:7px 0}
+main{padding:22px 0 calc(112px + env(safe-area-inset-bottom));gap:16px}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+.hero{padding:24px}.hero .art{width:55%;mask-image:linear-gradient(90deg,transparent,#000 26%)}
+}
+@media(max-width:640px){
+.frame{width:calc(100% - 32px)}
+.brand{font-size:21px}.brand svg{width:35px}
+.grid3{grid-template-columns:1fr}
+.stack{gap:13px}
+.panel{padding:16px}
+.hero{padding:20px 18px;border-radius:20px}
+.hero .art{width:62%;height:60%;mask-image:linear-gradient(180deg,#000 68%,transparent)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(90deg,#103f41 39%,transparent 69%)}
+.hero .kicker{font-size:12px;letter-spacing:.055em}
+.hero .metric{font-size:clamp(29px,9vw,38px)}
+.hero.large .art{opacity:.36}
+.hero.large .metric{max-width:100%;font-size:29px}
+.grid:has(input[type=datetime-local]){grid-template-columns:1fr}
+.hero .row{gap:22px}
+.hero b{font-size:18px}
+.hero .metric{margin:7px 0 25px;max-width:74%}
+.rail{gap:8px;display:grid;grid-template-columns:1fr 1fr}
+.rail button{padding:10px 6px;gap:6px;font-size:15px;min-height:46px}
+.rail button:first-child{grid-column:span 2;min-height:52px}
+.month{width:100%;justify-content:space-between}
+.listtitle{padding:12px 13px 8px}
+.trip{gap:10px;padding:15px 12px;font-size:15px}
+.trip .badge{width:35px;height:38px;border-radius:11px}
+.trip small{font-size:13px}
+.trip>.i{display:none}
+h2{font-size:20px}
+dialog{margin:auto 0 0;width:100%;border-radius:22px 22px 0 0}
+dialog form{padding:0 16px calc(13px + env(safe-area-inset-bottom))}
+.grid{gap:10px}
+select,input{padding:9px}
+.empty{padding:17px 18px}
+}
+@media(max-width:360px){.frame{width:calc(100% - 22px)}.hero .row{gap:13px}.hero small{font-size:13px}.grid.resp{grid-template-columns:1fr}.badge{display:none}.brand{font-size:19px}.summary{font-size:20px}}
+@media(max-height:460px) and (orientation:landscape){nav{position:static;flex:1;padding:0;border:none}nav button{font-size:11px}.brand{font-size:0;gap:0}header .frame{gap:2px}.live{padding:9px 14px;top:2px}}
+@media print{
+body{background:white;color:black;font:10pt/1.4 sans-serif}
+body>*{display:none!important}
+#print{display:block!important}
+#print table{width:100%;border-collapse:collapse;table-layout:fixed;margin:1em 0}
+#print td,#print th{text-align:left;padding:6px 3px;border-bottom:1px solid #ccc}
+#print tr{break-inside:avoid}
+#print h1{font-size:22pt}
+}
+</style>
+</head>
+<body>
+<div id="demo"></div>
+<header><div class="frame"><div class="brand"><svg aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#006d61"/><path d="M9 34H22Q28 34 24 24T30 14H39" stroke="white" fill="none" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="14" r="6" fill="#ffb05d"/></svg>Fahrtspur</div><nav aria-label="Bereiche"></nav><div class="row tight" id="tools"></div></div></header>
+<main class="frame" id="main"><p>Fahrtenbuch wird geöffnet …</p></main>
+<div id="toast" role="status"></div>
+<dialog id="sheet" aria-labelledby="heading"><form id="form" autocomplete="off"></form></dialog>
+<div id="print"></div>
+<template id="landscape">
+<svg class="art" viewBox="0 0 660 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7ac6bf"/><stop offset="1" stop-color="#ffe4ae"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#103f41"/><stop offset=".42" stop-color="#103f41" stop-opacity="0"/></linearGradient>
+<g id="tree"><path d="M0 0l-11 24h5l-10 18h6l-12 21H22L10 42h6L6 24h5Z"/><path d="M-2 55h4v17h-4z"/></g>
+<g id="tire"><circle r="13" fill="#102c33"/><circle r="7" fill="#bdd5c8"/><circle r="3" fill="#446267"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h660v240H0z"/>
+<circle cx="478" cy="82" r="53" fill="#ffda91"/>
+<path fill="#fff2cd" d="M320 53q6-8 16-6 10-18 29-8 15-2 21 9l21 5zM520 29q9-6 19-4 9-14 26-4 12-1 22 8z"/>
+<path fill="#70aaa1" d="M0 120L138 35 230 86 320 60 407 98 450 79 518 115 620 69 660 73V240H0Z"/>
+<path fill="#3c8582" d="M0 175V36L160 52 241 100 307 78 381 119 458 137 530 101 610 44 660 63V190Z"/>
+<path fill="#a5d6bd" d="M165 139H660V240H160Z"/>
+<path d="M306 145h152m30 7h88m-215 6h54" stroke="#fdf1be" stroke-width="2"/>
+<path fill="#20605e" d="M0 62Q154 26 244 112L390 150H300L0 190ZM519 136l81-45 60-13v75z"/>
+<g fill="#205655"><use href="#tree" x="577" y="81"/><use href="#tree" x="604" y="65"/><use href="#tree" x="645" y="52"/></g>
+<path fill="#123d40" d="M0 158Q110 111 314 165L660 190V240H0Z"/>
+<g fill="#123d40"><use href="#tree" transform="translate(273 91) scale(1.15)"/><use href="#tree" x="306" y="101"/><use href="#tree" transform="translate(627 62) scale(1.7)"/><use href="#tree" x="589" y="115"/></g>
+<path fill="#629e80" d="M90 240Q293 158 406 172T660 180V240Z"/>
+<path fill="#25484c" d="M175 240Q257 182 417 183T660 202V240Z"/>
+<path fill="none" stroke="#ebd397" stroke-width="3" stroke-dasharray="30 26" d="M257 240Q387 160 670 229"/>
+<path fill="#16383b" d="M470 240q125-33 190-16v16z"/>
+<g transform="translate(369 135)">
+<ellipse cx="76" cy="62" rx="88" ry="5" fill="#102c33" opacity=".7"/>
+<path fill="#fd8840" stroke="#19393a" stroke-width="2.5" d="M0 51v-17l10-4 9-23q4-6 12-6h51q8 0 14 6l23 20 24 4q10 2 10 12v10H0z"/>
+<path fill="#173f46" d="M19 27l8-20h20v20zM52 27V7h29q6 0 10 4l17 16z"/>
+<path fill="#87c7be" d="M61 7h19L63 27H52V17zM89 10l18 17H96L84 8z"/>
+<path stroke="#ffbf6b" stroke-width="3" d="M6 34h135"/>
+<path fill="#c34620" d="M0 45h153v8H0z"/>
+<path fill="#fff2c9" d="M142 36h10v7h-8zM-3 49h17v6H-3zm142 0h16v6h-16z"/>
+<path stroke="#183c42" stroke-width="3" d="M56 35h9M34 -3v-4h39v4"/>
+<use href="#tire" x="30" y="53"/><use href="#tire" x="122" y="53"/>
+</g>
+<path fill="url(#fade)" d="M-1 0h661v240H-1z"/>
+</svg>
+</template>
+<script>
+'use strict';
+
+const $=s=>document.querySelector(s), main=$('#main'), form=$('#form'), dialog=$('#sheet')
+const esc=v=>String(v??'').replace(/[<>"'&]/g,c=>`&#${c.charCodeAt(0)};`)
+const icons={
+ book:'M5 4h15v17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM4 17h16M8 8h8M8 12h5',
+ car:'M3 16v-4l2-2 2-6h10l2 6 2 2v5H3zM5 10h14M6 14h2m8 0h2M5 18v2m14-2v2',
+ team:'M15 20v-2a6 5 0 0 0-12 0v2M9 10a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7ZM16 4a3 3 0 0 1 0 6m1 3q5 1 5 7',
+ report:'M4 20V4m0 16h17M9 16v-5m5 5V5m5 11V8',
+ plus:'M4 12h16M12 4v16',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',
+ gps:'M3 11 21 3l-8 18-2-8z',import:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ job:'M3 7h18v13H3zM9 7V4h6v3M3 12q9 3 18 0M12 12v3',
+ home:'M2 11l10-8 10 8M5 10v10h14V10M10 20v-6h4v6',
+ walk:'M4 18h12a3 3 0 1 0 0-6H8a3 3 0 0 1 0-6h11M16 3l3 3-3 3',
+ x:'M6 6l12 12M6 18 18 6',settings:'M4 6h7m4 0h5M4 12h3m4 0h9M4 18h9m4 0h3M11 4v4h4V4zM7 10v4h4v-4zM13 16v4h4v-4z',
+ filter:'M3 6h18M6 12h12m-8 6h4', github:'M9 21v-4q-5 1-6-4m6 3q-6-1-6-7 0-2 1.8-4L5 2l4 2q3-1 6 0l4-2 .2 3Q21 7 21 9q0 6-6 7v5',
+ print:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z'
+}
+const icon=n=>n?`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`:''
+function btn(a,t,ico='',style='',extra=''){return `<button type="button" class="${style}" data-do="${esc(a)}" ${extra}>${icon(ico)}${t}</button>`}
+const symbol=(a,t,i)=>btn(a,'',i,'symbol',`aria-label="${t}" title="${t}"`)
+const field=(key,label,val='',extra='',type='text')=>`<label>${label}<input type="${type}" name="${key}" value="${esc(val)}" maxlength="120" ${extra}></label>`
+const check=(key,label,on=false)=>`<label class="check"><input type="checkbox" name="${key}" ${on?'checked':''}>${label}</label>`
+const select=(key,label,items,val='',all='')=>`<label>${label}<select name="${key}">${all?`<option value="">${all}</option>`:''}${items.map(o=>`<option value="${esc(o.id)}" ${o.id===val?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>`
+const typeNames=['Geschäftlich','Privat','Arbeitsweg'], types=typeNames.map((name,i)=>({name,id:String(i)}))
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
+const localTime=(time=Date.now())=>{const d=new Date(time);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+const today=()=>localTime().slice(0,10), currentMonth=()=>today().slice(0,7)
+const german=(date,opts)=>new Date(date+'T12:00').toLocaleDateString('de-DE',opts)
+const deDate=v=>v.slice(0,10).split('-').reverse().join('.')
+const num=(n,min=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:min,maximumFractionDigits:3})
+const km=m=>num(m/1000)+' km', money=c=>num(c/100,2)+' €', dec=m=>String(m/1000).replace('.',',')
+const copy=x=>JSON.parse(JSON.stringify(x))
+function ensure(ok,msg='Datenformat ungültig. Bitte die Datei prüfen.'){if(!ok)throw Error(msg)}
+function meters(s){
+ ensure(/^\d{1,7}([.,]\d{1,3})?$/.test(s),'Bitte eine positive Zahl mit bis zu drei Nachkommastellen eintragen.')
+ return Math.round(Number(s.replace(',','.'))*1000)
+}
+const meterInput=(k,t,v,req=true)=>field(k,t,v==null?'':dec(v),'inputmode="decimal" placeholder="0,000" '+(req?'required':''))
+const find=(list,id)=>list.find(x=>x.id===id)
+const empty=()=>({cars:[],people:[],trips:[],places:[],reasons:[],queue:[],history:[],rate:300,device:'',mail:[]})
+function example(){
+ let d=empty()
+ d.cars=[{id:uid(),name:'Küstenblau',base:12400000},{id:uid(),name:'Stadtfuchs',base:5476000}]
+ d.people=[{id:uid(),name:'Person A',team:'Nordlicht'},{id:uid(),name:'Person B',team:'Nordlicht'}]
+ d.places=['Atelier','Hafenhalle','Seegarten','Weidenhof','Werkraum']
+ d.reasons=['Projektbesuch','Einkauf','Material abholen','Büro']
+ ;[[0,1,0,43800,0,0],[1,2,1,12500,0,1],[2,3,2,18700,1,3],[3,4,0,64600,1,2],[4,0,0,35800,0,0]].forEach(([a,b,kind,length,i,j],index)=>{
+   const car=d.cars[i],start=odo(car,d)
+   d.trips.push({id:uid(),car:car.id,person:d.people[i].id,start,end:start+length,kind:String(kind),at:today()+'T'+['08:00','09:45','11:30','13:15','16:00'][index],from:d.places[a],to:d.places[b],purpose:d.reasons[j],source:'Manuell',favorite:index===0,reason:'',track:null})
+ })
+ return d
+}
+function odo(c,d=data,omit=''){return d.trips.reduce((v,t)=>t.car===c.id&&t.id!==omit?Math.max(v,t.end):v,c.base)}
+// Strict shapes for files and persisted records. Reject foreign keys at every level.
+function shape(x,keys){ensure(x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).sort().join('|')===keys.split(' ').sort().join('|')&&keys.split(' ').every(k=>Object.hasOwn(x,k)))}
+function list(x,max=5000){ensure(Array.isArray(x)&&x.length<=max);return x}
+const isId=x=>typeof x==='string'&&/^[0-9a-f]{24}$/.test(x)
+const str=(v,blank=false,len=120)=>typeof v==='string'&&(blank||v.trim().length>0)&&v.length<=len&&!/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(v)
+const integer=(v,max=9999999999)=>Number.isSafeInteger(v)&&v>=0&&v<=max
+function validDate(s){return typeof s==='string'&&/^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+const dateTime=s=>typeof s==='string'&&validDate(s.slice(0,10))&&/^T([01]\d|2[0-3]):[0-5]\d$/.test(s.slice(10))
+function checkTrack(r){
+ shape(r,'points distance lost filtered pauses')
+ ensure(integer(r.distance)&&integer(r.lost)&&integer(r.filtered)&&integer(r.pauses))
+ let prev=0,last=null,measured=0
+ for(const p of list(r.points,30000)){
+   ensure(Array.isArray(p)&&p.length===4&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180&&p[2]>prev&&p[2]<253402300800000&&[0,1].includes(p[3]))
+   if(last&&!p[3]){
+    const distance=separation(last,p)
+    ensure(distance/((p[2]-prev)/1000)<=70)
+    measured+=distance
+   }
+   prev=p[2];last=p
+ }
+ ensure(r.points.length>0&&r.points[0][3]===1&&Math.round(measured)===r.distance)
+}
+function validate(d){
+ shape(d,Object.keys(empty()).join(' '))
+ let ids=new Set()
+ function unique(x){ensure(isId(x.id)&&!ids.has(x.id));ids.add(x.id)}
+ for(const c of list(d.cars,500)){shape(c,'name id base');unique(c);ensure(str(c.name)&&integer(c.base))}
+ for(const p of list(d.people,500)){shape(p,'name id team');unique(p);ensure(str(p.name)&&str(p.team,true))}
+ ensure(integer(d.rate,999999)&&(!d.device?d.device==='':find(d.cars,d.device)))
+ for(const values of [d.places,d.reasons])ensure(list(values).every(v=>str(v)))
+ for(const t of list(d.trips,15000)){
+   shape(t,'id at from to purpose car person start end kind source favorite track reason');unique(t)
+   ensure(find(d.cars,t.car)&&find(d.people,t.person)&&dateTime(t.at)&&str(t.from)&&str(t.to)&&str(t.purpose,t.kind!=='0')&&str(t.reason,true)&&['Manuell','GPS','GPX','Vorlage'].includes(t.source)&&typeof t.favorite==='boolean'&&find(types,t.kind)&&integer(t.start)&&integer(t.end)&&t.end>t.start)
+   if(t.track!==null)checkTrack(t.track)
+ }
+ for(const q of list(d.queue,200)){
+   shape(q,'id car person at track start');unique(q)
+   ensure(find(d.cars,q.car)&&find(d.people,q.person)&&dateTime(q.at)&&integer(q.start));checkTrack(q.track)
+ }
+ for(const h of list(d.history,20000)){shape(h,'at text');ensure(dateTime(h.at)&&str(h.text,false,4000))}
+ for(const m of list(d.mail,1000)){
+   shape(m,'out packet status comment');ensure(typeof m.out==='boolean'&&['Offen','Bestätigt','Rückfrage'].includes(m.status)&&str(m.comment,true));verifyPacket(m.packet);unique(m.packet)
+ }
+ return d
+}
+let db,storageMode='',profile='eigen',rev=0,data=empty(),backups=[],syncing=false,busy=false,modalRev,tab='book',month=currentMonth(),scope={},report={},live=null
+const namespace='fahrtspur.v1.',cloneKey=()=>namespace+profile
+const safeRead=k=>{try{return localStorage.getItem(namespace+k)}catch{return null}}
+const safeSet=(k,v)=>{try{localStorage.setItem(namespace+k,v);return true}catch{return false}}
+let toastTimer
+function toast(s){$('#toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4700)}
+function problem(e){
+ const s=e.name==='QuotaExceededError'?'Speicher voll. Sicherung herunterladen und Speicherplatz freigeben.':e.message||'Speichern fehlgeschlagen.'
+ if(dialog.open&&$('#error')){$('#error').textContent=s;$('#error').scrollIntoView({block:'nearest'})}
+ else toast(s)
+}
+async function storage(){
+ try{
+  db=await new Promise((ok,no)=>{
+   const r=indexedDB.open('fahrtspur.v1',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('books')
+   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+  })
+  storageMode='IndexedDB'
+  await read()
+ }catch{
+  storageMode=safeSet('speichertest','1')?'localStorage':'Sitzung'
+ }
+}
+const volatile=new Map()
+function read(){
+ const k=cloneKey()
+ if(storageMode==='Sitzung')return volatile.get(k)
+ if(storageMode==='localStorage')return JSON.parse(localStorage.getItem(k))
+ return new Promise((ok,no)=>{const r=db.transaction('books').objectStore('books').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
+}
+const conflict='In einem anderen Tab geändert. Eingaben sichern, Dialog schließen und erneut öffnen.'
+async function write(record,expected){
+ const key=cloneKey()
+ if(storageMode==='IndexedDB')return new Promise((ok,no)=>{
+   const tx=db.transaction('books','readwrite'), store=tx.objectStore('books'),r=store.get(key)
+   tx.oncomplete=()=>ok()
+   tx.onabort=()=>no(tx.error||Error(conflict))
+   r.onsuccess=()=>{
+    if((r.result?.rev||0)!==expected){tx.abort();return}
+    store.put(record,key)
+   }
+ })
+ const save=()=>{
+   if(storageMode==='Sitzung'){volatile.set(key,record);return}
+   ensure((JSON.parse(localStorage.getItem(key))?.rev||0)===expected,conflict)
+   localStorage.setItem(key,JSON.stringify(record))
+ }
+ return navigator.locks?navigator.locks.request(key,save):save()
+}
+function mount(r){data=r.data;rev=r.rev;backups=r.backups}
+async function refresh(force=false){
+ if(syncing||busy||live)return
+ const token=profile,stamp=rev
+ syncing=true
+ try{
+  let r=await read()
+  if(token!==profile||busy||live||stamp!==rev)return
+  if(!force&&(!r||r.rev===rev))return
+  if(!r)r={rev:0,data:profile==='probe'?example():empty(),backups:[]}
+  validate(r.data);mount(r);render()
+  if(dialog.open&&modalRev!==rev)problem(Error(conflict))
+ }finally{syncing=false}
+}
+function log(d,text){d.history.unshift({at:localTime(),text});d.history=d.history.slice(0,20000)}
+async function commit(change,message='',wipe=false,forgetDraft=null){
+ ensure(!busy,'Speichervorgang läuft.');ensure(!dialog.open||modalRev===rev,conflict)
+ busy=true
+ try{
+  let d=copy(data);d=change(d)||d
+  validate(d)
+  const r={data:d,rev:rev+1,backups:wipe?[]:[{at:localTime(),data},...backups].slice(0,3)}
+  if(forgetDraft)r.backups=r.backups.map(b=>({...b,data:{...b.data,queue:b.data.queue.filter(q=>q.id!==forgetDraft)}}))
+  await write(r,rev);mount(r);dialog.close();render();if(message)toast(message)
+ }finally{busy=false}
+}
+function sheet(title,content,submit,save='Speichern',left=''){
+ modalRev=rev
+ form.innerHTML=`<div class="spread dialogtop"><h2 id="heading">${title}</h2>${symbol('close','Schließen','x')}</div><div class="stack">${content}</div><div id="error" role="alert" class="error"></div>${submit||left?`<div class="actions">${left}${submit?`<button class="primary" type="submit">${save}</button>`:''}</div>`:''}`
+ form.onsubmit=e=>{e.preventDefault();if(!submit||busy)return;const v=Object.fromEntries(new FormData(form));for(const k in v)if(typeof v[k]==='string')v[k]=v[k].trim();Promise.resolve().then(()=>submit(v)).catch(problem)}
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+}
+function confirmAction(title,text,yes,fn){sheet(title,`<p>${text}</p>`,fn,yes,btn('close','Abbrechen'))}
+function getCar(){return find(data.cars,data.device)||data.cars[0]}
+function listOf(key,first){return `<datalist id="${key}">${[...new Set(first)].map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>`}
+function range(m){let [y,n]=m.split('-').map(Number);return {from:m+'-01',to:m+'-'+new Date(y,n,0).getDate()}}
+function filtered(f){return data.trips.filter(t=>(!f.car||f.car===t.car)&&(!f.person||f.person===t.person)&&(!f.kind||f.kind===t.kind)&&t.at.slice(0,10)>=f.from&&t.at.slice(0,10)<=f.to).reverse().sort((a,b)=>b.at.localeCompare(a.at))}
+const sum=ts=>ts.reduce((s,t)=>s+t.end-t.start,0)
+const cost=(distance,rate)=>Number((BigInt(distance)*BigInt(rate)+5000n)/10000n)
+function pairs(f={},all=false){return `<div class="grid resp">${select('car','Fahrzeug',data.cars,f.car||(!all&&getCar()?.id),all?'Alle Fahrzeuge':'')}${select('person','Person',data.people,f.person,all?'Alle Personen':'')}</div>`}
+function tripRow(t){
+ return `<button class="trip" data-do="trip:${t.id}"><span class="badge cat${t.kind}">${icon(['job','home','walk'][t.kind])}</span><span class="grow">${esc(t.from)} → ${esc(t.to)}${t.favorite?' ★':''}<small>${deDate(t.at)} · ${t.at.slice(-5)} · ${esc(find(data.cars,t.car).name)} · ${esc(find(data.people,t.person).name)}</small></span><span class="amt">${km(t.end-t.start)}<small>${typeNames[t.kind]}</small></span>${icon('right')}</button>`
+}
+
+
+const sections={book:'Fahrten',car:'Fuhrpark',report:'Berichte',team:'Team'}
+function render(){
+ if(live)return
+ $('header').hidden=false
+ $('#demo').innerHTML=profile==='probe'?'Beispieldaten '+btn('switch','Eigene Daten öffnen'):''
+ $('nav').innerHTML=Object.keys(sections).map(k=>btn('nav:'+k,sections[k],k,'',k===tab?'aria-current="page"':'')).join('')
+ $('#tools').innerHTML=`<a class="button symbol" aria-label="GitHub · privates Projekt" title="GitHub · privates Projekt" href="https://github.com/GodModeAI2025/fahrtspur" target="_blank" rel="noopener noreferrer">${icon('github')}</a>${symbol('settings','Einstellungen und Hilfe','settings')}`
+ let prefix=storageMode==='Sitzung'?'<div class="warning">Nur für diese Sitzung. Bitte vor dem Schließen sichern.</div>':''
+ if(data.queue.length)prefix+=`<div class="panel stack"><h2>Offene Aufzeichnungen</h2><p>GPS ist in diesem Tab aus. Nur gemessene Abschnitte übernehmen. Vor dem Bearbeiten laufende Messungen in anderen Tabs stoppen.</p>${data.queue.map(q=>`<div class="spread">${deDate(q.at)} · ${q.at.slice(-5)} · ${esc(find(data.cars,q.car).name)} · ${km(q.track.distance)}${btn('review:'+q.id,'Prüfen')}</div>`).join('')}</div>`
+ main.innerHTML=prefix+({book,car:fleet,report:reports,team:teams}[tab])()
+}
+function book(){
+ const ts=filtered({...scope,...range(month)}),biz=sum(ts.filter(t=>t.kind==='0')),fav=data.trips.filter(t=>t.favorite)
+ return `<div class="spread"><h1>Fahrtenbuch</h1><div class="month row">${symbol('month:-1','Vorheriger Monat','left')}${btn('jump',german(month+'-01',{month:'long',year:'numeric'}))}${symbol('month:1','Nächster Monat','right')}</div></div>
+ <div class="hero ${num(sum(ts)/1000).length>6?'large':''}">${$('#landscape').innerHTML}<div class="kicker">Gesamtstrecke</div><div class="metric">${num(sum(ts)/1000)} <span>km</span></div>
+ <div class="row wrap"><div><small>Geschäftlich</small><b>${km(biz)}</b></div><div><small>Erstattung</small><b>${money(cost(biz,data.rate))}</b></div></div></div>
+ <div class="rail">${btn('add','Fahrt eintragen','plus','primary')}${btn('gps','GPS starten','gps')}${btn('gpx','GPX laden','import')}</div>
+ ${fav.length?`<div class="row wrap tight"><strong>Vorlagen</strong>${fav.map(t=>btn('repeat:'+t.id,`${esc(t.from)} → ${esc(t.to)}`,'walk')).join('')}</div>`:''}
+ <section class="box"><div class="spread listtitle"><div><h2>Fahrten <span class="subtle">${ts.length}</span></h2>${Object.values(scope).some(Boolean)?`<small>${esc([find(data.cars,scope.car)?.name,find(data.people,scope.person)?.name,typeNames[scope.kind]].filter(Boolean).join(' · '))}</small>`:''}</div>${btn('filter','Filter','filter',Object.values(scope).some(Boolean)?'selected':'text')}</div>
+ ${ts.map(tripRow).join('')||`<div class="empty"><b>${data.trips.length?'Keine passenden Fahrten':'Deine erste Strecke'}</b><p>${data.trips.length?'Wähle einen anderen Monat oder ändere die Filter.':'Trage deine Fahrt mit den beiden Tachoständen ein oder zeichne sie im offenen Tab auf.'}</p>${!data.trips.length&&profile==='eigen'?btn('switch','Mit Beispieldaten ausprobieren','','text'):btn('resetfilters','Zum aktuellen Monat')}</div>`}</section>`
+}
+function fleet(){
+ return `<div class="spread"><h1>Fuhrpark</h1>${btn('newcar','Fahrzeug','plus','primary')}</div>
+ <div class="grid resp">${data.cars.map(c=>`<section class="panel stack"><div class="spread"><span class="badge">${icon('car')}</span>${c.id===data.device?'<span class="chip">Vorauswahl</span>':''}</div><h2>${esc(c.name)}</h2><b class="summary">${km(odo(c))}</b><small>Höchster Stand aus Basis und Fahrten</small><div class="row wrap">${btn('editcar:'+c.id,'Bearbeiten')}${btn('device:'+c.id,c.id===data.device?'Vorauswahl lösen':'Hier vorauswählen','','text')}</div></section>`).join('')||'<p>Ergänze dein erstes Fahrzeug mit dem aktuellen Kilometerstand.</p>'}</div>
+ <div class="panel stack"><div class="spread"><h2>Personen</h2>${btn('newperson','Person','plus')}</div>${data.people.map(p=>`<div class="spread rule"><b>${esc(p.name)}</b>${esc(p.team)}${btn('editperson:'+p.id,'Bearbeiten')}</div>`).join('')||'<p>Für jede Fahrt wählst du eine Person.</p>'}</div>
+ <div class="panel stack"><div class="spread"><h2>Orte und Zwecke</h2>${btn('saved','Verwalten')}</div><small>Beim Eintragen als Vorschläge verfügbar. Die Fahrzeugvorauswahl gilt nur für dieses Fahrtenbuch im Browser. Es gibt keine Erkennung per Bluetooth.</small></div>`
+}
+function entity(car,id,next){
+ const key=car?'cars':'people',x=find(data[key],id),label=car?'Fahrzeug':'Person',used=id&&[...data.trips,...data.queue].some(t=>t[car?'car':'person']===id)
+ sheet(label+(x?' bearbeiten':' anlegen'),field('name',car?'Fahrzeugname':'Name oder Kürzel',x?.name,'required')+(car?meterInput('base','Basisstand in km',x?.base)+(x?`<p>Aktueller Stand ${km(odo(x))}. Ein niedrigerer Basisstand ändert bereits erfasste Fahrten nicht.</p>${field('reason','Grund bei Korrektur')}`:''):field('team','Team (optional)',x?.team,'list="groups"')+listOf('groups',data.people.map(p=>p.team).filter(Boolean)))+(used?'<small>Durch Fahrten oder Entwürfe in Verwendung. Löschen erst nach Neuzuordnung möglich.</small>':''),
+ async v=>{
+  ensure(v.name&&!data[key].some(p=>p.name.toLowerCase()===v.name.toLowerCase()&&p.id!==id),'Bitte einen eindeutigen Namen angeben.')
+  const record={id:id||uid(),name:v.name,...(car?{base:meters(v.base)}:{team:v.team})}
+  if(x&&car&&x.base!==record.base)ensure(v.reason,'Bitte den Grund für die Korrektur eintragen.')
+  await commit(d=>{
+   if(x)d[key][d[key].findIndex(p=>p.id===id)]=record
+   else d[key].push(record)
+   log(d,`${label} ${x?x.name+' → ':''}${record.name} · ${car?(x?km(x.base)+' → ':'')+km(record.base):record.team} ${v.reason||''}`)
+  },next?'':label+' gespeichert')
+  if(next)start(next)
+ },next?'Weiter':'Speichern',x&&!used?btn('delete'+key+':'+id,'Löschen','','danger'):'')
+}
+function saved(){
+ sheet('Vorschläge',['places','reasons'].map((k,i)=>`<section><h3>${i?'Zwecke':'Orte'}</h3>${data[k].map((s,j)=>`<div class="spread rule">${esc(s)}${symbol('forget:'+k+':'+j,'Entfernen','x')}</div>`).join('')}${field(k,i?'Neuer Zweck':'Neuer Ort')}</section>`).join(''),
+ v=>commit(d=>{for(const k of ['places','reasons'])if(v[k]&&!d[k].includes(v[k]))d[k].push(v[k])},'Vorschläge gespeichert'))
+}
+function start(action){
+ if(!data.cars.length)return entity(true,'',action)
+ if(!data.people.length)return entity(false,'',action)
+ if(action==='gps')return gpsDialog()
+ if(action==='gpx')return gpxDialog()
+ editTrip()
+}
+function editTrip(t=null,q=null,repeat=false){
+ const original=repeat?null:t,car=find(data.cars,q?.car||t?.car)||getCar()
+ const base=q?.start??(original?original.start:odo(car))
+ const track=repeat?null:q?.track||t?.track||null
+ const distance=original?t.end-t.start:repeat?t.end-t.start:track?.distance
+ const source=repeat?'Vorlage':q?.source||t?.source||(q?'GPS':'Manuell')
+ const kind=t?.kind||'1',oldAt=original?.at||q?.at||localTime()
+ const draft=q&&q.id
+ sheet(original?'Fahrt bearbeiten':repeat?'Strecke wiederholen':'Fahrt eintragen',
+ `${track?trace(track):''}${pairs({car:car.id,person:t?.person||q?.person})}
+ <div class="grid resp">${field('at','Abfahrt',oldAt,'required','datetime-local')}${select('kind','Fahrtart',types,kind)}</div>
+ <div class="grid resp">${field('from','Start',t?.from,'required list="places" placeholder="Ort"')}${field('to','Ziel',t?.to,'required list="places" placeholder="Ort"')}</div>
+ ${listOf('places',data.places)}${field('purpose','Zweck',t?.purpose,'list="reasons" placeholder="Bei Geschäftsfahrten erforderlich"')}${listOf('reasons',data.reasons)}
+ <div class="grid resp">${meterInput('start','Start in km',base)}${meterInput('end','Ziel in km',distance?base+distance:null)}</div>
+ <div class="inset spread"><span id="dist"></span><span id="refund"></span></div>
+ <div id="correct">${field('reason','Korrekturgrund','','placeholder="z. B. Tacho abgelesen"')}</div>
+ ${check('favorite','Als regelmäßige Strecke anbieten',original?.favorite)}
+ ${check('remember','Orte und Zweck als Vorschläge speichern')}
+ <small>${source} · Der Kilometerstand folgt dem höchsten Eintrag. Änderungen werden lokal protokolliert.</small>`,
+ async v=>{
+  const a=meters(v.start),b=meters(v.end)
+  ensure(b>a,'Der Zielstand muss größer als der Startstand sein.')
+  ensure(v.from&&v.to&&(v.kind!=='0'||v.purpose),'Start, Ziel und bei geschäftlichen Fahrten den Zweck ausfüllen.')
+  const changed=needsReason()
+  ensure(!changed||v.reason,'Bitte den Grund für die Kilometerkorrektur angeben.')
+  const item={id:original?.id||uid(),source,at:v.at,from:v.from,to:v.to,person:v.person,car:v.car,start:a,end:b,kind:v.kind,purpose:v.purpose,favorite:!!v.favorite,reason:changed?v.reason:original?.reason||'',track}
+  const describe=x=>`${x.at} ${x.from} → ${x.to}, ${x.purpose}, ${find(data.people,x.person).name}, ${find(data.cars,x.car).name}, ${typeNames[x.kind]}, ${km(x.start)} – ${km(x.end)}${x.favorite?' ★':''}`
+  await commit(d=>{
+    if(original)d.trips[d.trips.findIndex(x=>x.id===t.id)]=item
+    else d.trips.push(item)
+    if(v.remember){
+     for(const s of [v.from,v.to])if(!d.places.includes(s))d.places.push(s)
+     if(v.purpose&&!d.reasons.includes(v.purpose))d.reasons.push(v.purpose)
+    }
+    if(draft)d.queue=d.queue.filter(x=>x.id!==draft)
+    log(d,`${item.id.slice(0,6)} · ${original?'Geändert von '+describe(original)+' auf ':'Erfasst · '+source+' · '}${describe(item)}${changed?' · Grund '+v.reason:''}`)
+  })
+  month=v.at.slice(0,7);scope={};tab='book';render();toast('Fahrt gespeichert')
+ },'Fahrt speichern',original?btn('deltrip:'+t.id,'Löschen','','danger'):draft?btn('discard:'+draft,'Verwerfen','','danger'):'')
+ const f=form.elements
+ function needsReason(){
+  const a=meters(f.start.value.trim()),b=meters(f.end.value.trim())
+  if(original)return a!==t.start||b!==t.end||f.car.value!==t.car
+  return a!==odo(find(data.cars,f.car.value))||!!track&&b-a!==track.distance
+ }
+ function compute(){
+  let m=0,required=false
+  try{m=meters(f.end.value.trim())-meters(f.start.value.trim());required=needsReason()}catch{}
+  $('#dist').textContent=m>0?km(m):'Strecke offen'
+  $('#refund').textContent=money(m>0&&f.kind.value==='0'?cost(m,data.rate):0)
+  $('#correct').hidden=!required
+ }
+ for(const i of [f.start,f.end,f.kind])i.oninput=compute
+ f.car.onchange=()=>{
+   if(!original){const a=odo(find(data.cars,f.car.value));f.start.value=dec(a);f.end.value=distance?dec(a+distance):''}
+   compute()
+ }
+ compute()
+}
+
+
+// A point starts a line when its fourth component is 1. Never bridge two lines.
+const freshTrack=()=>({points:[],distance:0,lost:0,filtered:0,pauses:0})
+function separation(a,b){
+ const rad=Math.PI/180
+ return 12742000*Math.asin(Math.min(1,Math.sqrt(Math.sin((b[0]-a[0])*rad/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((b[1]-a[1])*rad/2)**2)))
+}
+function recorder(auto){return {auto,track:freshTrack(),last:null,seen:0,still:0,raw:0,run:0,active:!auto,cut:false,label:'Warte auf Position',accuracy:0,speed:0}}
+function breakLine(r,why){
+ if(r.track.points.length&&!r.cut){r.track.lost++;r.cut=true}
+ r.label=why;r.still=0;r.run=0;r.speed=0
+}
+function sample(r,lat,lon,time,accuracy,speed,gpx=false){
+ const t=r.track,p=[lat,lon,time,0],old=r.last
+ function reject(label){t.filtered++;r.label=label;return 'filtered'}
+ if(![lat,lon,time,accuracy].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180||accuracy<0||accuracy>45||time<=r.seen||(!gpx&&(time>Date.now()+5000||time<Date.now()-30000)))return reject('Ungenaue oder veraltete Position')
+ if(speed!=null&&(!Number.isFinite(speed)||speed<0||speed>70))return reject('Unplausible Geschwindigkeit')
+ if(old&&time-r.seen>60000)breakLine(r,'Funkloch')
+ if(!old||r.cut){
+  if(r.auto&&!r.active){t.points=[];r.raw=t.distance=0}
+  p[3]=1;r.cut=false;r.last=p;r.seen=time;t.points.push(p);r.accuracy=accuracy;r.label=old?'Neuer Abschnitt':'Position erfasst'
+  return 'point'
+ }
+ const dist=separation(old,p),seconds=(time-old[2])/1000,velocity=dist/seconds
+ if(velocity>70||(!gpx&&dist>150&&dist/((time-r.seen)/1000)>70)||(!gpx&&dist>150&&speed!=null&&speed<1&&velocity>18))return reject('Positionssprung verworfen')
+ r.accuracy=accuracy;r.seen=time
+ if(dist<Math.max(gpx?2:8,accuracy*1.15)||(!gpx&&speed!=null&&speed<0.7&&dist<Math.max(25,accuracy*2))){
+  r.speed=0
+  if(!r.still)r.still=time
+  r.label='Stillstand · '+Math.floor((time-r.still)/1000)+' s'
+  if(r.auto&&r.active&&time-r.still>=240000)return 'halt'
+  if(r.auto&&!r.active&&time-r.still>30000){r.run=0;r.track.points=[p];p[3]=1;r.last=p;r.raw=t.distance=0}
+  return 'still'
+ }
+ r.still=0;r.speed=Math.round(velocity*3.6)
+ if(r.auto&&!r.active){
+   if(velocity<3){
+    p[3]=1;t.points=[p];r.last=p;r.raw=t.distance=r.run=0;r.label='Zu langsam für Fahrtbeginn';return 'point'
+   }
+   r.run++
+ }
+ r.raw+=dist;t.distance=Math.round(r.raw);t.points.push(p);r.last=p
+ if(r.run>=2&&t.distance>=50)r.active=true
+ r.label=r.active?'Unterwegs':'Bewegung erkannt'
+ return 'point'
+}
+function trace(t){
+ const pts=t.points,lat=pts[0][0],lon=pts[0][1],scale=Math.cos(lat*Math.PI/180)
+ const points=pts.map(([x,y,,start])=>[((y-lon+540)%360-180)*scale,lat-x,start])
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity
+ for(const [x,y] of points){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
+ const k=Math.min(410/Math.max(.0000001,maxX-minX),148/Math.max(.0000001,maxY-minY))
+ const xy=points.map(([x,y])=>[(225+(x-(minX+maxX)/2)*k).toFixed(2),(90+(y-(minY+maxY)/2)*k).toFixed(2)])
+ const line=xy.map(([x,y],i)=>(points[i][2]?'M':'L')+x+' '+y).join(' ')
+ return `<div><svg class="trace" role="img" aria-label="Lokale Routenskizze mit ${t.lost} Lücken" viewBox="0 0 450 180"><path d="${line}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${[0,xy.length-1].map((i,j)=>`<circle cx="${xy[i][0]}" cy="${xy[i][1]}" r="7" stroke="currentColor" stroke-width="3" fill="${j?'#ffab5d':'white'}"/>`).join('')}</svg>
+ <small>${km(t.distance)} gemessen · ${pts.length} Punkte · ${t.filtered} verworfen · ${t.pauses} Pausen</small>
+ ${t.lost?`<b class="warning">${t.lost} Lücke(n) ohne Distanz. Bitte mit dem Tacho vergleichen.</b>`:''}</div>`
+}
+function parseGPX(xml){
+ ensure(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml),'GPX mit externen Verweisen oder DTD wird abgelehnt.')
+ const doc=new DOMParser().parseFromString(xml,'application/xml')
+ ensure(doc.documentElement.localName==='gpx'&&!doc.querySelector('parsererror'),'Keine lesbare GPX-Datei.')
+ const r=recorder(false)
+ let n=0
+ for(const segment of doc.getElementsByTagNameNS('*','trkseg')){
+   if(r.last)breakLine(r,'Segment')
+   for(const node of segment.children){
+    if(node.localName!=='trkpt')continue
+    ensure(++n<=30000,'Maximal 30.000 GPX-Punkte pro Datei.')
+    const raw=[node.getAttribute('lat'),node.getAttribute('lon')]
+    ensure(raw.every(v=>v&&/^-?\d+(\.\d+)?$/.test(v)),'Ungültige Koordinaten.')
+    const dt=[...node.children].find(x=>x.localName==='time')?.textContent.trim()
+    ensure(dt&&validDate(dt.slice(0,10))&&/T\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(dt)&&Number.isFinite(Date.parse(dt)),'Jeder Trackpunkt braucht eine gültige Zeit mit Zeitzone.')
+    sample(r,+raw[0],+raw[1],Date.parse(dt),0,null,true)
+   }
+ }
+ ensure(r.track.distance>0,'Keine messbare GPX-Strecke. Trackpunkte mit Zeitangaben verwenden.')
+ checkTrack(r.track)
+ return {track:r.track,source:'GPX',at:localTime(r.track.points[0][2])}
+}
+async function fileText(file,limit=8000000){ensure(file?.size>0&&file.size<=limit,`Datei fehlt, ist leer oder größer als ${limit/1000000} MB.`);return file.text()}
+function picker(accept){return `<label>Datei auswählen<input required type="file" name="file" accept="${accept}"></label>`}
+function gpxDialog(){
+ sheet('GPX laden',`<p>Track mit Zeitstempeln, bis 8 MB. Segmente und Lücken über 60 Sekunden bleiben getrennt. Nur lokal verarbeitet.</p>${picker('.gpx,application/gpx+xml')}`,async v=>{let q=parseGPX(await fileText(v.file));ensure(modalRev===rev,conflict);editTrip(null,q)},'Strecke prüfen')
+}
+const gpsAvailable=()=>window.isSecureContext&&typeof navigator.geolocation?.watchPosition==='function'
+function gpsDialog(){
+ const possible=gpsAvailable()
+ sheet('Standort verwenden',possible?`${pairs()}
+ ${check('auto','Fahrten und Halte automatisch erkennen')}
+ <p>Automatik wartet auf zwei Bewegungen ab 3 m/s und insgesamt 50 m. Nach vier Minuten gemessenem Stillstand legt sie die Fahrt ab und wartet weiter. Langer Stau kann Fahrten teilen.</p>
+ <p>Ohne Automatik beginnt eine einzelne Fahrt sofort. GPS speichert Punkte lokal als Entwurf. Browser und System können eigene Ortungsdienste nutzen.</p>
+ <b>Tab sichtbar halten. Nicht während der Fahrt bedienen.</b><small>Ausblenden, Sperren und Funklöcher können Lücken verursachen. Keine Messung im geschlossenen Browser. Du kannst jederzeit stoppen.</small>`:'<p>Standort hier nicht verfügbar. Verwende einen sicheren lokalen Ursprung wie localhost oder erfasse die Fahrt von Hand.</p>',possible?beginGPS:null,'GPS aktivieren',possible?'':btn('add','Manuell eintragen'))
+}
+function newRun(s){s.r=recorder(s.auto);s.qid=uid()}
+let writes=Promise.resolve()
+function persistGPS(s){
+ const r=s.r
+ if(!r.active||!r.track.distance||s.failed)return
+ const q={id:s.qid,car:s.car,person:s.person,at:localTime(r.track.points[0][2]),start:s.start,track:copy(r.track)}
+ writes=writes.then(async()=>{
+   if(s.failed)return
+   const d={...data,queue:data.queue.filter(x=>x.id!==q.id).concat(q)}
+   ensure(d.queue.length<=200,'Zu viele offene Fahrten.')
+   const record={rev:rev+1,data:d,backups}
+   await write(record,rev);mount(record)
+ }).catch(e=>{
+   s.failed=true;unwatch(s);s.paused=true;s.failure=e.message
+   if(live===s)liveView()
+ })
+}
+function unwatch(s){
+ s.generation++
+ if(s.watch!=null){navigator.geolocation.clearWatch(s.watch);s.watch=null}
+}
+function watch(s){
+ const g=++s.generation
+ const valid=()=>live===s&&!s.paused&&s.generation===g
+ try{
+  s.watch=navigator.geolocation.watchPosition(pos=>{
+    if(!valid()||document.hidden)return
+    const c=pos.coords,r=s.r
+    // Some WebKit emulators expose microseconds. The freshness gate in sample still applies.
+    const ms=pos.timestamp>1e15?pos.timestamp/1000:pos.timestamp
+    let what=sample(r,c.latitude,c.longitude,ms,c.accuracy,c.speed)
+    if(what==='halt'){
+     persistGPS(s);s.count++;s.start+=r.track.distance;newRun(s);s.r.label='Halt erkannt · warte auf nächste Fahrt'
+    }else if(what==='point'||what==='filtered')persistGPS(s)
+    if(r.track.points.length>=30000){s.paused=true;unwatch(s);s.r.label='Punktlimit erreicht. Bitte beenden.'}
+    liveView()
+  },err=>{
+    if(!valid())return
+    if(err.code===1){endGPS('Standort abgelehnt. Bitte manuell eintragen oder die Browserfreigabe prüfen.').catch(problem);return}
+    breakLine(s.r,'Kein Signal · nächste Position beginnt neuen Abschnitt');persistGPS(s);liveView()
+  },{enableHighAccuracy:true,maximumAge:0,timeout:60000})
+ }catch{endGPS('Standort konnte nicht aktiviert werden. Bitte manuell eintragen.').catch(problem)}
+}
+function beginGPS(v){
+ ensure(modalRev===rev,conflict)
+ const base=odo(find(data.cars,v.car))
+ const start=data.queue.reduce((n,q)=>q.car===v.car?Math.max(n,q.start+q.track.distance):n,base)
+ const s=live={auto:!!v.auto,car:v.car,person:v.person,start,generation:0,count:0,paused:false}
+ newRun(s);toast('');dialog.close();$('header').hidden=true;$('#demo').innerHTML='';window.scrollTo(0,0)
+ liveView(true);watch(s)
+}
+function liveView(init=false){
+ const s=live,r=s.r
+ if(init){
+ main.innerHTML=`<div class="live spread"><div class="row"><i class="beacon"></i><b id="state"></b></div><div class="row">${btn('pause','Pause')}${btn('stop','Stoppen')}</div></div>
+ <div class="panel stack"><h2>${esc(find(data.cars,s.car).name)} · ${esc(find(data.people,s.person).name)}</h2><p>${profile==='probe'?'Beispielbereich · ':''}${s.auto?'Automatische Fahrt- und Halterkennung':'Einzelfahrt'}</p><div id="reading" class="summary"></div><div id="stats"></div><b id="signal" role="status"></b><div id="route"></div><small>Entwürfe nach dem Stoppen prüfen oder verwerfen. GPS arbeitet nur bei sichtbarer Seite zuverlässig.</small></div>`
+ }
+ const state=s.ending?'GPS beendet':s.paused?'GPS pausiert':r.active?'GPS zeichnet auf':'GPS wartet auf Fahrt'
+ document.title=state+' · Fahrtspur'
+ $('#state').textContent=state
+ $('.live').classList.toggle('paused',s.paused)
+ $('[data-do=pause]').textContent=s.paused?'Weiter':'Pause'
+ $('[data-do=pause]').disabled=!!s.failed||r.track.points.length>=30000
+ $('#reading').textContent=km(r.track.distance)+' · '+r.speed+' km/h'
+ $('#stats').textContent=`${r.accuracy?'± '+Math.round(r.accuracy)+' m':'Keine Genauigkeit'} · ${r.seen?new Date(r.seen).toLocaleTimeString('de-DE'):'Noch kein Fix'} · ${s.count} beendet · ${r.track.filtered} verworfen`
+ $('#signal').textContent=s.failed?'Speicherfehler. GPS gestoppt. Letzten gesicherten Stand prüfen. '+s.failure:r.label
+ $('#route').innerHTML=r.track.points.length?trace(r.track):''
+}
+async function endGPS(note){
+ const s=live
+ if(!s||s.ending)return
+ s.ending=true;unwatch(s);liveView();persistGPS(s);await writes
+ live=null;document.title='Fahrtspur · Fahrtenbuch';tab='book';render()
+ if(s.failed){await refresh(true);toast('Speicherfehler. Nur gesicherte Abschnitte sind verfügbar.');return}
+ if(note){toast(note);return}
+ const q=find(data.queue,s.qid)
+ if(q&&!s.auto)editTrip(null,q)
+ else toast(q||s.count?'GPS aus. Aufzeichnungen bitte prüfen.':'GPS aus. Keine Fahrt erkannt.')
+}
+document.addEventListener('visibilitychange',()=>{
+ if(live&&document.hidden&&!live.paused){breakLine(live.r,'Tab ausgeblendet · neuer Abschnitt');persistGPS(live);liveView()}
+ if(!document.hidden)refresh().catch(problem)
+})
+window.addEventListener('pagehide',()=>{if(live){unwatch(live);live.paused=true;breakLine(live.r,'Unterbrochen');persistGPS(live);liveView()}})
+
+
+function download(name,content,type='application/json'){
+ const blob=new Blob([typeof content==='string'?content:JSON.stringify(content)],{type})
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fahrtspur-'+name
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function packet(){
+ const ts=filtered(report),rows=ts.filter(t=>t.kind==='0').map(t=>({
+  date:t.at.slice(0,10),vehicle:find(data.cars,t.car).name,person:find(data.people,t.person).name,from:t.from,to:t.to,purpose:t.purpose,distance:t.end-t.start
+ }))
+ const driver=find(data.people,report.person)
+ return {format:'fahrtspur-team-1',id:uid(),from:report.from,to:report.to,person:driver?.name||'',team:driver?.team||'',vehicle:find(data.cars,report.car)?.name||'',rate:data.rate,personal:sum(ts.filter(t=>t.kind==='1')),commute:sum(ts.filter(t=>t.kind==='2')),rows}
+}
+function verifyPacket(p){
+ shape(p,'format id from to person team vehicle rate personal commute rows')
+ ensure(p.format==='fahrtspur-team-1'&&isId(p.id)&&validDate(p.from)&&validDate(p.to)&&p.to>=p.from&&str(p.person)&&str(p.vehicle,true)&&str(p.team,true)&&integer(p.rate,999999)&&integer(p.personal,1e15)&&integer(p.commute,1e15))
+ for(const r of list(p.rows,15000)){
+  shape(r,'date vehicle person from to purpose distance')
+  ensure(validDate(r.date)&&r.date>=p.from&&r.date<=p.to&&r.person===p.person&&str(r.vehicle)&&(!p.vehicle||r.vehicle===p.vehicle)&&str(r.from)&&str(r.to)&&str(r.purpose)&&integer(r.distance)&&r.distance>0)
+ }
+}
+function totals(p){
+ const business=p.rows.reduce((s,r)=>s+r.distance,0)
+ return {business,all:business+p.personal+p.commute,amount:cost(business,p.rate)}
+}
+const period=p=>`${deDate(p.from)} – ${deDate(p.to)}`
+const context=p=>`${esc(p.person||'Alle Personen')} · ${esc(p.vehicle||'Alle Fahrzeuge')}`
+function overview(p){
+ const {business,all,amount}=totals(p)
+ return `<div class="grid3"><div><small>Gesamt</small><b class="summary">${km(all)}</b></div><div><small>Geschäftlich</small><b class="summary">${km(business)}</b></div><div><small>Erstattung</small><b class="summary">${money(amount)}</b></div></div>
+ <div class="spread rule"><span>Privat · ${km(p.personal)}</span><span>Arbeitsweg · ${km(p.commute)}</span><b>${dec(p.rate)} €/km</b></div>`
+}
+function lineItems(p){
+ return p.rows.map(r=>`<div class="rule"><div class="spread"><b>${esc(r.from)} → ${esc(r.to)}</b>${km(r.distance)}</div><p>${esc(r.purpose)}</p><small>${deDate(r.date)} · ${esc(r.person)} · ${esc(r.vehicle)}</small></div>`).join('')||'<small>Keine Geschäftsfahrten in dieser Auswahl.</small>'
+}
+function reports(){
+ if(!report.from)report={...range(month),car:'',person:''}
+ const p=packet(),enabled=!!totals(p).all
+ return `<div class="spread"><h1>Berichte</h1>${btn('period','Auswahl ändern','filter')}</div>
+ <section class="panel stack"><div class="spread"><div><h2>${period(p)}</h2><p>${context(p)}</p></div>${btn('rate','Kilometersatz')}</div>${overview(p)}
+ <p>Nur Geschäftsfahrten erscheinen einzeln. Privatfahrten und Arbeitswege gehen als Summen ein. Erstattung auf die Geschäftssumme gerundet.</p>
+ ${enabled?`<div class="row wrap">${btn('csv','CSV laden','import','primary')}${btn('print','Druck / PDF','print')}${btn('out','Teamdatei','team')}</div>`:'<small>Für den Export zuerst Fahrten erfassen oder die Auswahl ändern.</small>'}</section>
+ <div class="panel stack"><h2>Geschäftsfahrten · ${p.rows.length}</h2>${lineItems(p)}</div><small>Der Satz ist frei einstellbar. Die steuerliche Anerkennung ist nicht geprüft.</small>`
+}
+function periodDialog(team=false){
+ sheet(team?'Für das Team auswählen':'Bericht auswählen',`<div class="grid resp">${field('from','Von',report.from,'required','date')}${field('to','Bis',report.to,'required','date')}</div>${pairs(report,true)}${team?'<p>Für die Teamdatei genau eine Person wählen.</p>':''}`,v=>{
+  ensure(validDate(v.from)&&validDate(v.to)&&v.from<=v.to,'Bitte den Zeitraum prüfen.')
+  ensure(!team||v.person,'Bitte eine Person auswählen.')
+  report=v;dialog.close();render();if(team)outgoing()
+ },team?'Vorschau':'Anwenden')
+}
+function csvCell(value){
+ const s=String(value)
+ return '"'+(/^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
+}
+function exportReport(printing){
+ const p=packet(),{business,all,amount}=totals(p)
+ const header=['Datum','Person','Fahrzeug','Start','Ziel','Zweck','km']
+ const rows=p.rows.map(r=>[deDate(r.date),r.person,r.vehicle,r.from,r.to,r.purpose,dec(r.distance)])
+ const summary=[['Geschäftlich',dec(business)],['Privat',dec(p.personal)],['Arbeitsweg',dec(p.commute)],['Gesamt',dec(all)],['Satz in €/km',dec(p.rate)],['Erstattung in €',(amount/100).toFixed(2).replace('.',',')]]
+ if(!printing){
+  const list=[['Zeitraum',period(p)],['Person',p.person||'Alle'],['Fahrzeug',p.vehicle||'Alle'],header,...rows,...summary]
+  return download('bericht.csv','\ufeff'+list.map(r=>r.map(csvCell).join(';')).join('\r\n')+'\r\n','text/csv;charset=utf-8')
+ }
+ $('#print').innerHTML=`<h1>Fahrtspur · Kilometerbericht</h1>${period(p)} · ${context(p)}<table><thead><tr>${header.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>${summary.map(([k,v],i)=>`<div>${k} · <b>${v}${i<4?' km':''}</b></div>`).join('')}`
+ window.print()
+}
+window.onafterprint=()=>{$('#print').replaceChildren()}
+function outgoing(){
+ if(!report.person)return periodDialog(true)
+ const p=packet();ensure(totals(p).all,'Die Auswahl enthält keine Fahrten.')
+ sheet('Teamdatei prüfen',`<b>${context(p)} · ${esc(p.team)}</b><small>${period(p)}</small>${overview(p)}
+ <p>Enthält die folgenden Geschäftsfahrten und die angezeigten Summen. Die Datei selbst weitergeben. Diese Momentaufnahme bleibt bei späteren Änderungen unverändert.</p>${lineItems(p)}`,
+ async()=>{
+   await commit(d=>{d.mail.unshift({out:true,packet:p,status:'Offen',comment:''})})
+   download('team-'+p.id.slice(0,6)+'.json',p);tab='team';render()
+ },'Teamdatei laden')
+}
+function teams(){
+ return `<div class="spread"><h1>Team</h1>${btn('in','Datei einlesen','import','primary')}</div>
+ <div class="panel stack"><h2>Abrechnung prüfen</h2><p>Unter Berichte eine Person wählen und die Teamdatei weitergeben. Im zweiten Browser hier einlesen, prüfen und die Antwortdatei zurückgeben. Die einreichende Person liest sie hier wieder ein.</p>
+ <small>Dateien sind unverschlüsselt. Absender und Freigabe auf einem vertrauten Weg prüfen. Es gibt keine Identitätskontrolle oder automatische Übertragung.</small><div>${btn('nav:report','Zu den Berichten','report')}</div></div>
+ ${data.mail.map(m=>`<section class="panel stack"><div class="spread"><span class="chip">${m.out?'Ausgang':'Eingang'} · ${m.packet.id.slice(0,6)}</span><b>${m.status}</b></div>
+ <h2>${esc(m.packet.person)} · ${money(totals(m.packet).amount)}</h2><p>${esc(m.packet.team)} · ${period(m.packet)}</p>${m.comment?`<p>${esc(m.comment)}</p>`:''}<div class="row wrap">${btn('mail:'+m.packet.id,'Öffnen')}${m.out||m.status!=='Offen'?btn('again:'+m.packet.id,m.out?'Teamdatei laden':'Antwort laden','import'):''}</div></section>`).join('')}`
+}
+const letter=id=>data.mail.find(m=>m.packet.id===id)
+const reply=m=>({format:'fahrtspur-antwort-1',id:m.packet.id,status:m.status,comment:m.comment})
+function mailView(id){
+ const m=letter(id),p=m.packet,canReply=!m.out&&m.status==='Offen'
+ sheet('Abrechnung · '+id.slice(0,6),`<b>${context(p)} · ${esc(p.team)}</b>${period(p)}${overview(p)}${lineItems(p)}${canReply?select('status','Entscheidung',['Rückfrage','Bestätigt'].map(name=>({id:name,name})))+field('comment','Kommentar'):'<p>'+m.status+' · '+esc(m.comment)+'</p>'}`,
+ canReply?async v=>{
+   ensure(v.status==='Bestätigt'||v.comment,'Bitte die Rückfrage formulieren.')
+   await commit(d=>{Object.assign(d.mail.find(x=>x.packet.id===id),v)})
+   download('antwort.json',reply(letter(id)))
+ }:null,'Antwort speichern und laden',btn('delmail:'+id,'Löschen','','danger'))
+}
+function incoming(){
+ sheet('Teamdatei oder Antwort',picker('.json,application/json'),async v=>{
+  const p=JSON.parse(await fileText(v.file,32000000))
+  ensure(modalRev===rev,conflict)
+  if(p.format==='fahrtspur-antwort-1'){
+   shape(p,'format id status comment')
+   const m=letter(p.id)
+   ensure(m?.out&&m.status==='Offen'&&['Bestätigt','Rückfrage'].includes(p.status)&&str(p.comment,p.status==='Bestätigt'),'Keine passende offene Abrechnung.')
+   confirmAction('Antwort übernehmen?',`${esc(m.packet.person)} · ${period(m.packet)} · ${m.packet.id.slice(0,6)}<br>${p.status} · ${esc(p.comment)}`,'Übernehmen',()=>commit(d=>{Object.assign(d.mail.find(x=>x.packet.id===p.id),{status:p.status,comment:p.comment})},'Antwort übernommen'))
+  }else{
+   verifyPacket(p);ensure(!letter(p.id),'Diese Datei ist bereits vorhanden.')
+   confirmAction('Abrechnung einlesen?',`${context(p)} · ${period(p)} · ${money(totals(p).amount)}<br>Separat im Teameingang speichern.`,'Einlesen',()=>commit(d=>{d.mail.unshift({out:false,packet:p,status:'Offen',comment:''})},'Im Teameingang gespeichert'))
+  }
+ },'Datei prüfen')
+}
+
+
+let mcp=null
+const mcpAvailable=()=>typeof window.toolManager?.registerTool==='function'&&typeof AbortController==='function'
+async function toggleAgent(){
+ if(mcp){mcp.abort();mcp=null;settings();return}
+ ensure(mcpAvailable(),'WebMCP ist hier nicht verfügbar.')
+ const controller=new AbortController()
+ const schema={type:'object',additionalProperties:false,properties:{meter:{type:'integer',minimum:0,maximum:999999999},milliEuroJeKm:{type:'integer',minimum:0,maximum:999999}},required:['meter','milliEuroJeKm']}
+ await window.toolManager.registerTool({name:'fahrtspur_rechner',naturalLanguageProperties:{description:'Berechnet Erstattung in Cent aus übergebenen Metern und Tausendstel Euro je Kilometer. Kein Datenzugriff.',inputSchema:schema,outputSchema:{type:'object',properties:{cent:{type:'integer'}},required:['cent']}},execute:async({meter,milliEuroJeKm})=>{
+   ensure(!controller.signal.aborted&&integer(meter,999999999)&&integer(milliEuroJeKm,999999));return {cent:cost(meter,milliEuroJeKm)}
+ }},{signal:controller.signal})
+ mcp=controller;settings()
+}
+function settings(){
+ sheet('Einstellungen und Hilfe',`<div class="spread"><b>${profile==='probe'?'Beispielbereich':'Eigene Daten'}</b>${btn('switch',profile==='probe'?'Eigene Daten öffnen':'Beispiele öffnen')}</div>
+ ${select('theme','Darstellung',['System','Hell','Dunkel'].map(name=>({name,id:name.toLowerCase()})),document.documentElement.dataset.theme||'system')}
+ <section class="stack rule"><h3>Lokale Daten</h3>
+ <small>${storageMode} · Stand ${rev}. Browserdaten können gelöscht werden. Nach einem Wechsel von Browser, Dateipfad oder Ursprung kann das Buch leer erscheinen.</small>
+ <div class="row wrap">${btn('backup','Sicherung laden','import')}${btn('restore','Einlesen')}${btn('history','Änderungen')}</div>
+ <p class="small">Sicherungen enthalten auch private Orte, GPS-Daten, Teamdateien und Verlauf im Klartext. Geschützt aufbewahren. Automatisch bleiben bis zu drei frühere Bearbeitungsstände im Browser.</p>
+ ${backups.map((r,i)=>`<div class="spread">${deDate(r.at)} · ${r.at.slice(-5)} · ${r.data.trips.length} Fahrten${btn('restoreold:'+i,'Wiederherstellen')}</div>`).join('')}
+ ${btn('wipe',profile==='probe'?'Beispiele zurücksetzen':'Eigene Daten löschen','','danger')}</section>
+ <details><summary>Bedienung und Grenzen</summary><div class="stack"><p>Bei der ersten Fahrt Fahrzeug und Person anlegen. Unter Fuhrpark lassen sich weitere anlegen und Vorschläge pflegen. Regelmäßige Strecken erscheinen als Vorlagen. Über den Monatsnamen zu einem Datum springen.</p><p>Vor der Abfahrt GPS starten, Standort erlauben und den Tab sichtbar halten. Orange markiert den letzten Punkt. Lücken zählen nicht zur Distanz. Nach einem Abbruch bleiben bereits gesicherte Strecken zur Prüfung offen.</p><p>Geschäftsfahrten werden mit deinem aktuellen Satz abgerechnet. Privat und Arbeitsweg erscheinen in Berichten nur als Summen. Der Verlauf und lokale Sicherungen können gelöschte Angaben weiter enthalten. Über „Eigene Daten löschen“ das ganze Buch einschließlich dieser Kopien entfernen.</p></div></details>
+ <details><summary>Browsercheck und WebMCP</summary><div class="stack"><p>Standort-API ${gpsAvailable()?'vorhanden, Freigabe erforderlich':'nicht verfügbar, manuelle Eingabe nutzen'}. Speicher ${storageMode}. Tab-Abgleich per Versionsprüfung${storageMode==='localStorage'&&!navigator.locks?' ohne atomare Sperre. Nur einen Tab verwenden':''}. Downloads benötigen Dateizugriff des Browsers. Für PDF den Druckdialog verwenden.</p>
+ <p>Optionaler WebMCP-Rechner für übergebene Meter und Sätze. Kein Lesezugriff auf Fahrten. Freigabe gilt bis zum Widerruf oder Neuladen.</p>${mcpAvailable()?btn('agent',mcp?'Rechner deaktivieren':'Rechner freigeben'):'<small>ToolManager fehlt. Erstattung direkt unter Berichte berechnen.</small>'}</div></details>
+ <small>Fahrtspur 1.0 · Lokales Fahrtenbuch</small>`)
+ form.elements.theme.onchange=e=>{document.documentElement.dataset.theme=e.target.value;safeSet('theme',e.target.value)}
+}
+function openHistory(){
+ sheet('Änderungen',data.history.map(h=>`<div class="rule"><small>${deDate(h.at)} · ${h.at.slice(-5)}</small>${esc(h.text)}</div>`).join('')||'<p>Noch keine Änderungen.</p>')
+}
+function resetView(){report={};scope={};month=currentMonth();tab='book'}
+function backup(){
+ download(profile+'-'+today()+'.json',{format:'fahrtspur-1',profile,data})
+}
+function replaceBook(d){
+ validate(d)
+ confirmAction('Fahrtenbuch ersetzen?',`${d.trips.length} Fahrten, ${d.cars.length} Fahrzeuge und ${d.people.length} Personen übernehmen. Den bisherigen Stand vorher separat sichern.`,'Ersetzen',async()=>{await commit(()=>d,'Fahrtenbuch wiederhergestellt');resetView();render()})
+}
+function restore(){
+ sheet('Sicherung einlesen',`<p>Nur Fahrtspur-Sicherungen aus dem aktuellen Datenbereich verwenden. Maximal 64 MB.</p>${picker('.json,application/json')}`,async v=>{
+   const item=JSON.parse(await fileText(v.file,64000000))
+   shape(item,'format profile data')
+   ensure(item.format==='fahrtspur-1'&&item.profile===profile,'Format oder Datenbereich stimmt nicht überein.')
+   ensure(modalRev===rev,conflict);replaceBook(item.data)
+ },'Sicherung prüfen')
+}
+async function switchBook(){
+ dialog.close()
+ while(syncing)await new Promise(r=>setTimeout(r,10))
+ profile=profile==='probe'?'eigen':'probe';rev=0;resetView();data=empty();backups=[]
+ await refresh(true)
+ if(profile==='probe'&&rev===0)await commit(()=>data,'',true)
+}
+function jump(){
+ sheet('Monat wählen',field('date','Datum im gewünschten Monat',month+'-01','required','date'),v=>{
+   ensure(validDate(v.date),'Ungültiges Datum.');month=v.date.slice(0,7);dialog.close();render()
+ },'Anzeigen')
+}
+async function action(key){
+ const [a,id,j]=key.split(':')
+ if(live){
+   if(a==='stop')return endGPS()
+   if(a==='pause'&&!live.ending&&!live.failed){
+    const s=live;s.paused=!s.paused
+    if(s.paused){unwatch(s);s.r.track.pauses++;breakLine(s.r,'Pausiert');persistGPS(s)}
+    else{s.r.label='Warte auf Position';watch(s)}
+    if(live)liveView()
+   }
+   return
+ }
+ if(a==='close'){dialog.close();return}
+ if(busy)return
+ if(dialog.open&&modalRev!==rev)throw Error(conflict)
+ switch(a){
+  case 'nav':tab=id;render();window.scrollTo(0,0);break
+  case 'settings':settings();break
+  case 'switch':return switchBook()
+  case 'agent':return toggleAgent()
+  case 'month':{
+   const d=new Date(month+'-01T12:00');d.setMonth(d.getMonth()+Number(id))
+   if(d.getFullYear()>=1000&&d.getFullYear()<=9999)month=localTime(+d).slice(0,7)
+   render();break
+  }
+  case 'jump':return jump()
+  case 'resetfilters':month=currentMonth();scope={};render();break
+  case 'clear':scope={};dialog.close();render();break
+  case 'filter':return sheet('Fahrten filtern',pairs(scope,true)+select('kind','Fahrtart',types,scope.kind,'Alle Fahrtarten'),v=>{scope=v;dialog.close();render()},'Anwenden',btn('clear','Zurücksetzen'))
+  case 'newcar':case 'editcar':return entity(true,id)
+  case 'newperson':case 'editperson':return entity(false,id)
+  case 'deletecars':case 'deletepeople':{
+   const k=a.slice(6)
+   return confirmAction('Eintrag löschen?',esc(find(data[k],id).name),'Löschen',async()=>{
+    await commit(d=>{log(d,'Gelöscht · '+find(d[k],id).name);d[k]=d[k].filter(i=>i.id!==id);if(d.device===id)d.device=''})
+    scope={};report={};render()
+   })
+  }
+  case 'device':return commit(d=>{d.device=d.device===id?'':id},'Vorauswahl aktualisiert')
+  case 'saved':return saved()
+  case 'forget':await commit(d=>{d[id].splice(+j,1)});return saved()
+  case 'add':case 'gps':case 'gpx':return start(a)
+  case 'trip':case 'repeat':return editTrip(find(data.trips,id),null,a==='repeat')
+  case 'review':return editTrip(null,find(data.queue,id))
+  case 'deltrip':return confirmAction('Fahrt löschen?','Der Fahrzeugstand wird neu berechnet. Verlauf und frühere lokale Sicherungen bleiben erhalten.','Löschen',()=>commit(d=>{d.trips=d.trips.filter(t=>t.id!==id);log(d,'Fahrt '+id.slice(0,6)+' gelöscht')},'Fahrt gelöscht'))
+  case 'discard':return confirmAction('Aufzeichnung verwerfen?','Der Entwurf wird auch aus automatischen Sicherungen entfernt. Bereits exportierte Dateien bleiben erhalten.','Verwerfen',()=>commit(d=>{d.queue=d.queue.filter(t=>t.id!==id)},'Entwurf entfernt',false,id))
+  case 'period':return periodDialog()
+  case 'rate':return sheet('Kilometersatz',meterInput('rate','Euro pro Geschäftskilometer',data.rate)+'<p>Gilt für alle neuen Auswertungen, auch für frühere Zeiträume. Bis 999,999 €/km.</p>',v=>commit(d=>{
+   const rate=meters(v.rate);ensure(rate<=999999,'Satz zu hoch.');log(d,`Satz ${dec(d.rate)} → ${dec(rate)} €/km`);d.rate=rate
+  },'Satz gespeichert'))
+  case 'csv':case 'print':return exportReport(a==='print')
+  case 'out':return outgoing()
+  case 'in':return incoming()
+  case 'mail':return mailView(id)
+  case 'again':{const m=letter(id);return download(m.out?'team.json':'antwort.json',m.out?m.packet:reply(m))}
+  case 'delmail':return confirmAction('Abrechnung entfernen?','Eine spätere Antwort lässt sich dann nicht mehr zuordnen.','Entfernen',()=>commit(d=>{d.mail=d.mail.filter(m=>m.packet.id!==id)}))
+  case 'backup':return backup()
+  case 'restore':return restore()
+  case 'restoreold':return replaceBook(backups[Number(id)].data)
+  case 'history':return openHistory()
+  case 'wipe':return confirmAction('Bereich zurücksetzen?','Alle Daten und automatischen Sicherungen in diesem Bereich werden entfernt. Externe Dateien bleiben erhalten.','Zurücksetzen',async()=>{
+    await commit(()=>profile==='probe'?example():empty(),'Bereich zurückgesetzt',true);resetView();render()
+  })
+ }
+}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('button[data-do]')
+ if(target)action(target.dataset.do).catch(problem)
+})
+document.documentElement.dataset.theme=safeRead('theme')||'system'
+async function boot(){
+ await storage()
+ await refresh(true)
+ if(storageMode!=='Sitzung')setInterval(()=>{if(!document.hidden)refresh().catch(problem)},2000)
+}
+boot().catch(()=>{main.innerHTML='<p class="warning">Fahrtenbuch nicht lesbar. Daten bleiben unangetastet. Bitte in einem neuen Browserprofil eine Sicherung öffnen.</p>'})
+
+</script>
+</body>
+</html>
