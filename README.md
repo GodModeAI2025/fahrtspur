@@ -1,10 +1,10 @@
-# Fahrtspur 1.0.1
+# Fahrtspur 1.1.0
 
-**Fahrtenbuch und Kilometerberichte für den Browser** · Stand 21. Dezember 2026
+**Fahrtenbuch und Kilometerberichte für den Browser** · Stand 24. Dezember 2026
 
 ## Sofort starten
 
-1. ZIP entpacken und [index.html](index.html) im Browser öffnen. Die HTML-Datei enthält das gesamte Werkzeug. Ohne Installation, Anmeldung, externe Schriften oder Karten.
+1. [index.html](index.html) herunterladen und im Browser öffnen. Die HTML-Datei enthält das gesamte Werkzeug. Ohne Installation, Anmeldung, externe Schriften oder Karten.
 2. **Fahrt eintragen** führt beim ersten Mal durch Fahrzeug, Kilometerstand und Person. Danach Start, Ziel, Fahrtart und Tachostände erfassen. Bei Geschäftsfahrten auch den Zweck angeben. Bei Bedarf Orte, Zweck oder die ganze Strecke als Vorschlag merken.
 3. **GPS starten** vor der Abfahrt oder **GPX laden** für einen vorhandenen Track. Bei GPS den Tab sichtbar und das Gerät wach halten. Nur im Stand bedienen. Nach der Fahrt stoppen, Tacho prüfen und speichern. Die orange Markierung bezeichnet den letzten gemessenen Punkt.
 4. **Berichte** öffnen, Zeitraum, Person und Fahrzeug wählen und den Kilometersatz prüfen. Über **CSV laden** oder **Druck / PDF** exportieren. Für eine PDF-Datei im Systemdruckdialog die entsprechende Ausgabe wählen, sofern vorhanden.
@@ -31,6 +31,39 @@ Die echte Sammlung startet leer. **Mit Beispieldaten ausprobieren** öffnet eine
 
 Der Dateiaustausch sendet nichts selbstständig. Die Kennung schützt vor Verwechslung und mehrfacher Übernahme derselben Antwort. Sie beweist weder Absender noch Echtheit. Nur Dateien aus vertrauenswürdigen Quellen verwenden. Es gibt keine Konten, Rechteverwaltung oder Zahlungsauslösung.
 
+## Verschlüsselter Austausch (freiwillig)
+
+Teamdateien und Antworten sind ab Werk lesbares JSON. Wer möchte, verschlüsselt sie für einen Kontakt und unterschreibt sie. Beide Seiten richten das einmal unter **Team → Verschlüsselter Austausch** ein.
+
+1. **Schlüsseldatei anlegen** wählen und ein Kennwort mit mindestens 12 Zeichen vergeben. Der Browser lädt eine Datei herunter, deren Name auf `geheim.age` endet. Nachsehen, ob sie angekommen ist, bevor der Dialog zugeht. Danach gibt es sie in der App nicht mehr.
+2. Mit **Öffentlichen Teil laden** entsteht die Datei mit der Endung `oeffentlich.txt`. Nur diese weitergeben, und zwar unverändert. Den Fingerabdruck und den öffentlichen Teil zeigt die App später jederzeit wieder unter **Fingerabdruck und öffentlicher Teil**. Dafür braucht sie die Schlüsseldatei und das Kennwort.
+3. Die andere Person wählt **Kontakt hinterlegen**, liest den öffentlichen Teil ein und vergleicht den Fingerabdruck über einen zweiten Weg, etwa am Telefon. Den Namen des Kontakts vergibt sie selbst.
+4. Beim Laden einer Teamdatei oder Antwort unter **Verschlüsselt und unterschrieben für** den Kontakt wählen, dazu die eigene Schlüsseldatei und das Kennwort. Es entsteht eine Datei mit der Endung `.age`. Ohne Auswahl bleibt es bei der lesbaren JSON-Datei.
+5. **Datei einlesen** erkennt eine verschlüsselte Datei selbst und verlangt die eigene Schlüsseldatei. Danach läuft dieselbe Prüfung wie bei jeder anderen Datei. Die Herkunft steht über dem Inhalt, bevor du ihn übernimmst. Wird der Inhalt abgewiesen, steht der Grund unter der Herkunft.
+
+| Datei | Folge beim Einlesen |
+| --- | --- |
+| Unterschrift gültig, Schlüssel hinterlegt | Der selbst vergebene Name des Kontakts steht über dem Inhalt. |
+| Unterschrift gültig, Schlüssel unbekannt | Fingerabdruck und Hinweis. Die Übernahme bleibt möglich, der Absender ist nicht belegt. |
+| Unterschrift ungültig oder entfernt, Datei beschädigt oder für jemand anderen bestimmt | Abgewiesen, nichts wird übernommen. |
+| Unterschrift und mitgeschickter öffentlicher Teil stammen von verschiedenen Personen, eine davon ist als Kontakt hinterlegt | Abgewiesen mit dem Hinweis „Falscher Absender“. |
+| Gültig unterschrieben, aber unter derselben Kennung liegt schon ein anderer Inhalt oder eine andere Antwort | Abgewiesen mit eigenem Hinweis. Die Unterschrift gilt nur für die eingelesene Datei, nicht für das schon Gespeicherte. |
+| Lesbare JSON-Datei | Weiter möglich. Sobald ein Kontakt hinterlegt ist oder eine verschlüsselte Abrechnung im Bestand liegt, steht „Ohne Unterschrift“ darüber. |
+
+Nennt eine Datei den Namen eines Kontakts, ohne dessen Schlüssel zu tragen, warnt die App eigens. Das klappt nur, wenn der Kontakt so heißt wie die Person in der Abrechnung.
+
+**Schlüssel verloren** heißt, damit verschlüsselte Dateien sind nicht mehr lesbar. Bereits eingelesene Abrechnungen bleiben. Bei Verlust oder Verdacht auf Missbrauch einen neuen Schlüssel anlegen und alle Kontakte bitten, den alten zu entfernen.
+
+Unterschrieben werden der vollständige Inhalt, der Zeitpunkt nach der Uhr des Absenders und der Empfänger. Eine Antwort enthält außerdem eine SHA-256-Prüfsumme der geprüften Abrechnung. Die App vergleicht sie mit der eigenen Abrechnung und weist die Antwort bei einer Abweichung ab. Einen Namen der prüfenden Person enthält die Antwort nicht, es zählt der Schlüssel.
+
+Die Verschlüsselung für Kontakte verbindet ML-KEM-768 mit X25519, die Unterschrift ML-DSA-65 mit Ed25519. Sie soll damit auch Angriffen mit Quantencomputern standhalten. Die Schlüsseldatei selbst schützt nur das Kennwort. Eine Unterschrift belegt den Schlüssel, nicht die Person, und ist keine qualifizierte elektronische Signatur. Auf einem befallenen Gerät schützt das Verfahren nicht.
+
+Nach dem Einlesen liegt eine Abrechnung lesbar im Browser und in der Vollsicherung. Die Herkunft wird nur beim Einlesen angezeigt und nicht gespeichert. Angaben aus Teamdateien und Antworten stehen beschriftet in einem eigenen Rahmen, sobald ein Kontakt hinterlegt ist oder eine verschlüsselte Abrechnung im Bestand liegt. Ein Kommentar sieht so nicht wie ein Prüfvermerk der App aus. Dass eine Datei verschlüsselt war, hält ein Eintrag mit der Kennung der Abrechnung unter **Änderungen** fest. Über den Absender sagt er nichts. Er steht auch in der Sicherung und verschwindet mit der Abrechnung.
+
+Kontakte gehören zum jeweiligen Datenbereich und stehen absichtlich nicht in der Sicherung, sonst könnte eine fremde Datei einen Schlüssel vertrauenswürdig machen. Nach einem Umzug neu hinterlegen und wieder vergleichen. Ältere Fassungen der App lesen `.age` nicht und zeigen keine Kontakte. Im Browser bleiben die Kontakte trotzdem erhalten, auch wenn eine ältere Fassung in einem noch offenen Tab speichert oder dort die eigenen Daten gelöscht werden. Entfernen lassen sie sich nur in dieser Fassung.
+
+Während der Kennwortrechnung sind alle Felder gesperrt, nur **Schließen** bleibt frei. Schließen oder Escape bricht auch das Dateilesen und die Rechnung ab, dann entsteht keine Datei. Hat ein anderes Fenster inzwischen gespeichert, etwa einen Kontakt entfernt, bricht der Vorgang mit einem Hinweis ab. Der Ablauf braucht Web Crypto. Direkt geöffnet, über https oder localhost ist es vorhanden, über http im lokalen Netz nicht.
+
 ## Datenschutz und Speicher
 
 Die Skizze entsteht aus GPS-Punkten im Browser. Fahrtspur fragt keine Kartenserver oder Geocoder ab. Die Standortermittlung des Betriebssystems kann eigene Dienste einsetzen. Nur der bewusste Klick auf das GitHub-Symbol öffnet die vorgesehene private Projektadresse in einem neuen Tab.
@@ -39,11 +72,11 @@ Die Skizze entsteht aus GPS-Punkten im Browser. Fahrtspur fragt keine Kartenserv
 
 **CSV, Druck und Teamdatei** zeigen Privat- und Arbeitswegkilometer ausschließlich als Summen. Einzelzeilen enthalten Geschäftsdatum, Person, Fahrzeug, Orte, Zweck und Distanz. Keine Tachostände, GPS-Punkte, Änderungsgründe oder privaten Einzelzeilen. Auswahl und Summen können trotzdem Rückschlüsse erlauben. Keine vertraulichen Angaben in geschäftliche Freitexte schreiben.
 
-**Vollsicherungen** enthalten private Daten, Orte, Routen, Verlauf, offene Entwürfe und Teamvorgänge im Klartext. Zusätzlich bleiben bis zu drei frühere Bearbeitungsstände automatisch im Browser. Der lokale Verlauf enthält bis zu 20.000 Ereignisse. Dort oder in Teamdateien und früheren Ständen können gelöschte Angaben weiter vorhanden sein. **Aufzeichnung verwerfen** entfernt den offenen Entwurf auch aus den automatischen Sicherungen. **Eigene Daten löschen** setzt das ganze eigene Buch samt Sicherungsständen zurück. Exportierte Dateien und der getrennte Beispielbereich bleiben bestehen.
+**Vollsicherungen** enthalten private Daten, Orte, Routen, Verlauf, offene Entwürfe und Teamvorgänge im Klartext. Zusätzlich bleiben bis zu drei frühere Bearbeitungsstände automatisch im Browser. Der lokale Verlauf enthält bis zu 20.000 Ereignisse. Dort oder in Teamdateien und früheren Ständen können gelöschte Angaben weiter vorhanden sein. **Aufzeichnung verwerfen** entfernt den offenen Entwurf auch aus den automatischen Sicherungen. **Eigene Daten löschen** setzt das ganze eigene Buch samt Sicherungsständen und Kontakten zurück. In einer älteren Fassung ausgeführt lässt es die Kontakte stehen. Exportierte Dateien und der getrennte Beispielbereich bleiben bestehen.
 
-IndexedDB speichert unter `fahrtspur.v1`. Bei fehlender Unterstützung versucht die App localStorage, dann eine flüchtige Sitzung mit Warnhinweis. Bei knappem Speicher vor weiteren Änderungen sichern. Verschiedene Browser, Profile, Ports und lokale Dateipfade können verschiedene Speicher verwenden. Browserdaten können gelöscht werden. Nur auf einem eigenen vertrauenswürdigen Ursprung betreiben. Ein gemeinsamer Ursprung erlaubt anderen Seiten desselben Ursprungs grundsätzlich Zugriff auf den Browser-Speicher.
+IndexedDB speichert unter `fahrtspur.v1`. Bei fehlender Unterstützung versucht die App localStorage, dann eine flüchtige Sitzung mit Warnhinweis. Bei knappem Speicher vor weiteren Änderungen sichern. Ist er ganz voll, weist der Browser auch das Löschen ab, dann erst außerhalb der App Platz schaffen. Verschiedene Browser, Profile, Ports und lokale Dateipfade können verschiedene Speicher verwenden. Browserdaten können gelöscht werden. Nur auf einem eigenen vertrauenswürdigen Ursprung betreiben. Ein gemeinsamer Ursprung erlaubt anderen Seiten desselben Ursprungs grundsätzlich Zugriff auf den Browser-Speicher.
 
-Ein Versionsvergleich vor dem Speichern verhindert veraltete Überschreibungen. In IndexedDB erfolgt er innerhalb einer Schreibtransaktion, im Ausweichspeicher möglichst mit Web Locks. Ohne diese Sperre nur einen Tab verwenden. Die sichtbare Seite prüft im Abstand von zwei Sekunden auf Änderungen. Bei Konflikten bleibt das Eingabeformular lesbar. Eingaben sichern und den Dialog erneut öffnen. Während einer GPS-Aufnahme nur in diesem Tab arbeiten. Eine konkurrierende Änderung kann die Aufzeichnung anhalten. Nach einem Abbruch werden nur bereits gespeicherte Abschnitte wieder angeboten. Nicht gespeicherte Formularfelder sind flüchtig.
+Ein Versionsvergleich vor dem Speichern verhindert veraltete Überschreibungen. In IndexedDB erfolgt er innerhalb einer Schreibtransaktion. Im Ausweichspeicher localStorage ist er trotz Sperre nicht ganz sicher, dort nur einen Tab verwenden. Welcher Speicher benutzt wird, steht im Browsercheck. Die sichtbare Seite prüft im Abstand von zwei Sekunden auf Änderungen. Bei Konflikten bleibt das Eingabeformular lesbar. Eingaben sichern und den Dialog erneut öffnen. Während einer GPS-Aufnahme nur in diesem Tab arbeiten. Eine konkurrierende Änderung kann die Aufzeichnung anhalten. Nach einem Abbruch werden nur bereits gespeicherte Abschnitte wieder angeboten. Nicht gespeicherte Formularfelder sind flüchtig.
 
 ## Technische Grenzen
 
@@ -55,12 +88,13 @@ Ein Versionsvergleich vor dem Speichern verhindert veraltete Überschreibungen. 
 
 ## Herkunft und Lizenzen
 
-Eigenständige Implementierung. Eigene SVG-Illustration, App-Zeichen und Linienicons. Keine mitgelieferten Drittbibliotheken, Fremdschriften, Kartendaten oder anderen übernommenen Medien. Die Oberflächen nutzen Systemschriften des Browsers. Für diese private Ausgabe wird keine öffentliche Nutzungslizenz erteilt.
+Eigenständige Implementierung. Eigene SVG-Illustration, App-Zeichen und Linienicons. Keine Fremdschriften, Kartendaten oder anderen übernommenen Medien. Für den verschlüsselten Austausch sind @noble/ciphers 2.5.0, @noble/curves 2.5.0, @noble/hashes 2.5.0, @noble/post-quantum 0.8.0, @scure/base 2.5.1 (alle MIT) und age-encryption 0.4.0 (BSD-3-Clause) eingebettet. Die vollständigen Lizenztexte stehen in index.html am Anfang dieses Blocks. Die Oberflächen nutzen Systemschriften des Browsers. Für diese private Ausgabe wird keine öffentliche Nutzungslizenz erteilt.
 
 - [Wispr Flow, Eintrag 6](https://wisprflow.ai/notetaker/best-productivity-apps-for-entrepreneurs) als Funktionsreferenz für automatische Erfassung, Zuordnung, Einteilung, Berichte und Teamabläufe.
 - [W3C Geolocation](https://www.w3.org/TR/geolocation/) für Freigabe, watchPosition, clearWatch und Sichtbarkeit.
 - [Topografix GPX 1.1](https://www.topografix.com/GPX/1/1/) für Trackpunkte und Segmentgrenzen.
 - [Chrome WebMCP Imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api) für `document.modelContext.registerTool` und den Widerruf per AbortSignal. Falls diese Schnittstelle fehlt, unterstützt Fahrtspur auch den [ToolManager aus dem WebMCP-Entwurf](https://webmachinelearning.github.io/webmcp/).
+- [age](https://age-encryption.org/v1) für das Dateiformat, [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) für ML-KEM-768 und [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) für ML-DSA-65, dazu die Bibliotheken [noble](https://github.com/paulmillr/noble-post-quantum) und [typage](https://github.com/FiloSottile/typage).
 - [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) als gestalterische Orientierung für Bedienziele, Kontrast, Systemdarstellung und datensparsame Freigaben.
 
 Die lokale Testumgebung verwendet [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE) unter Apache-2.0 und das separat installierte Werkzeug pdftotext aus Poppler. Beide sind ausschließlich Prüfwerkzeuge und kein Bestandteil der HTML-Ausgabe. Siehe [Prüfprotokoll](PRUEFUNG.md).
